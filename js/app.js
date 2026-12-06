@@ -1951,7 +1951,7 @@ function buildInvoiceHTML(item) {
       <div class="receipt-top-bar"></div>
       <div class="receipt-header">
         <div class="receipt-brand">
-          <img src="assets/logo.png" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <img src="assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
