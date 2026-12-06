@@ -1,0 +1,2534 @@
+/**
+ * VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
+ * Cloud Database & Auth Powered by Supabase
+ */
+
+'use strict';
+
+// ============================================================================
+// 1. KONFIGURASI SUPABASE (GANTI DENGAN URL & ANON KEY PROJECT ANDA)
+// ============================================================================
+const SUPABASE_URL = 'https://yehbvxlweubnidgazvuy.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_YYeS4R0-r__cJGeTJyaQMA_Zvvutlz-';
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const FLEET_UNITS = [
+  'Toyota Hiace Commuter 14 Seat (V001)',
+  'Toyota Hiace Commuter 14 Seat (V002)',
+  'Wuling Confero 7 Seat',
+  'Suzuki Ertiga 7 Seat'
+];
+
+const DEFAULT_SETTINGS = {
+  prefix: 'VKS/KWT',
+  invoicePrefix: 'VKS/INV',
+  city: 'Cianjur',
+  signerName: 'Admin Operasional',
+  companyContact: 'Premium Transportation & Hiace Rental • Cianjur, Jawa Barat',
+  bankInfo: 'Transfer Resmi: BCA 1234567890 a.n. Vikensa Trans'
+};
+
+const DEFAULT_COMPLIANCE = {
+  'Toyota Hiace Commuter 14 Seat (V001)': { plate: '-', taxDate: '', kirDate: '' },
+  'Toyota Hiace Commuter 14 Seat (V002)': { plate: '-', taxDate: '', kirDate: '' },
+  'Wuling Confero 7 Seat': { plate: '-', taxDate: '', kirDate: '' },
+  'Suzuki Ertiga 7 Seat': { plate: '-', taxDate: '', kirDate: '' }
+};
+
+const ROUTE_META = {
+  dashboard: {
+    title: 'Dashboard',
+    subtitle: 'Ringkasan operasional, tagihan invoice & kwitansi armada'
+  },
+  'create-invoice': {
+    title: 'Buat Invoice Tagihan',
+    subtitle: 'Penerbitan faktur tagihan sebelum pembayaran diterima'
+  },
+  'invoice-history': {
+    title: 'Riwayat Invoice',
+    subtitle: 'Kelola faktur tagihan, kirim PDF ke WA & konversi ke Kwitansi'
+  },
+  'create-receipt': {
+    title: 'Buat Kwitansi',
+    subtitle: 'Bukti sah penerimaan uang masuk (DP maupun Pelunasan)'
+  },
+  history: {
+    title: 'Riwayat Kwitansi',
+    subtitle: 'Arsip digital seluruh kwitansi pembayaran resmi'
+  },
+  maintenance: {
+    title: 'Perawatan Armada',
+    subtitle: 'Catat servis berkala, target kilometer berikutnya & pengingat pajak/KIR'
+  },
+  settings: {
+    title: 'Pengaturan',
+    subtitle: 'Konfigurasi identitas perusahaan, backup data & format penomoran'
+  }
+};
+
+let appState = {
+  receipts: [],
+  invoices: [],
+  maintenanceLogs: [],
+  compliance: JSON.parse(JSON.stringify(DEFAULT_COMPLIANCE)),
+  settings: { ...DEFAULT_SETTINGS },
+  activeModalDoc: null,
+  currentRoute: 'dashboard'
+};
+
+// ============================================================================
+// 2. CLOUD DATABASE SYNC (SUPABASE READ & WRITE)
+// ============================================================================
+function mapInvoiceFromDB(row) {
+  return {
+    id: row.id,
+    invoiceNumber: row.invoice_number,
+    issueDate: row.issue_date,
+    dueDate: row.due_date,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    clientName: row.client_name,
+    clientPhone: row.client_phone,
+    unit: row.unit,
+    duration: row.duration,
+    route: row.route,
+    rentalFee: Number(row.rental_fee) || 0,
+    extraFee: Number(row.extra_fee) || 0,
+    totalAmount: Number(row.total_amount) || 0,
+    dpPercent: Number(row.dp_percent) || 50,
+    dpAmount: Number(row.dp_amount) || 0,
+    status: row.status || 'unpaid',
+    notes: row.notes || ''
+  };
+}
+
+function mapInvoiceToDB(item) {
+  return {
+    id: item.id,
+    invoice_number: item.invoiceNumber,
+    issue_date: item.issueDate,
+    due_date: item.dueDate,
+    start_date: item.startDate,
+    end_date: item.endDate,
+    client_name: item.clientName,
+    client_phone: item.clientPhone,
+    unit: item.unit,
+    duration: item.duration,
+    route: item.route,
+    rental_fee: Number(item.rentalFee) || 0,
+    extra_fee: Number(item.extraFee) || 0,
+    total_amount: Number(item.totalAmount) || 0,
+    dp_percent: Number(item.dpPercent) || 50,
+    dp_amount: Number(item.dpAmount) || 0,
+    status: item.status,
+    notes: item.notes || ''
+  };
+}
+
+function mapReceiptFromDB(row) {
+  return {
+    id: row.id,
+    receiptNumber: row.receipt_number,
+    date: row.date,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    clientName: row.client_name,
+    clientPhone: row.client_phone,
+    unit: row.unit,
+    duration: row.duration,
+    route: row.route,
+    totalAmount: Number(row.total_amount) || 0,
+    paidAmount: Number(row.paid_amount) || 0,
+    status: row.status || 'pending',
+    paymentMethod: row.payment_method || 'Transfer Bank',
+    notes: row.notes || ''
+  };
+}
+
+function mapReceiptToDB(item) {
+  return {
+    id: item.id,
+    receipt_number: item.receiptNumber,
+    date: item.date,
+    start_date: item.startDate,
+    end_date: item.endDate,
+    client_name: item.clientName,
+    client_phone: item.clientPhone,
+    unit: item.unit,
+    duration: item.duration,
+    route: item.route,
+    total_amount: Number(item.totalAmount) || 0,
+    paid_amount: Number(item.paidAmount) || 0,
+    status: item.status,
+    payment_method: item.paymentMethod || 'Transfer Bank',
+    notes: item.notes || ''
+  };
+}
+
+function mapMaintFromDB(row) {
+  return {
+    id: row.id,
+    unit: row.fleet_unit ?? row.unit ?? '',
+    date: row.service_date ?? row.date ?? '',
+    serviceType: row.service_type || '',
+    currentKm: Number(row.odometer ?? row.current_km) || 0,
+    nextKm: Number(row.next_service_odometer ?? row.next_km) || 0,
+    cost: Number(row.cost) || 0,
+    notes: row.description ?? row.notes ?? ''
+  };
+}
+
+function mapMaintToDB(item) {
+  return {
+    id: item.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    fleet_unit: item.unit,
+    service_date: item.date,
+    service_type: item.serviceType,
+    odometer: Number(item.currentKm) || 0,
+    next_service_odometer: Number(item.nextKm) || 0,
+    cost: Number(item.cost) || 0,
+    description: item.notes || ''
+  };
+}
+
+async function loadStateFromCloud() {
+  try {
+    const [invRes, recRes, maintRes, compRes, setRes] = await Promise.all([
+      supabaseClient.from('invoices').select('*').order('created_at', { ascending: false }),
+      supabaseClient.from('receipts').select('*').order('created_at', { ascending: false }),
+      supabaseClient.from('maintenance_logs').select('*').order('created_at', { ascending: false }),
+      supabaseClient.from('fleet_compliance').select('*'),
+      supabaseClient.from('app_settings').select('*').eq('id', 1).maybeSingle()
+    ]);
+
+    if (invRes.error) throw invRes.error;
+    if (recRes.error) throw recRes.error;
+    if (maintRes.error) throw maintRes.error;
+
+    appState.invoices = (invRes.data || []).map(mapInvoiceFromDB);
+    appState.receipts = (recRes.data || []).map(mapReceiptFromDB);
+    appState.maintenanceLogs = (maintRes.data || []).map(mapMaintFromDB);
+
+    const compMap = JSON.parse(JSON.stringify(DEFAULT_COMPLIANCE));
+    (compRes.data || []).forEach((row) => {
+      const unitKey = row.fleet_unit || row.unit;
+      if (!unitKey) return;
+
+      compMap[unitKey] = {
+        plate: row.plate_number || row.plate || '-',
+        taxDate: row.tax_expiry || row.stnk_expiry || row.tax_date || '',
+        kirDate: row.kir_expiry || row.kir_date || ''
+      };
+    });
+    appState.compliance = compMap;
+    const compUnitSelect = document.getElementById('comp-unit');
+    if (compUnitSelect && typeof populateComplianceInputs === 'function') {
+      populateComplianceInputs(compUnitSelect.value);
+    }
+
+    if (setRes.data) {
+      appState.settings = {
+        prefix: setRes.data.prefix || DEFAULT_SETTINGS.prefix,
+        invoicePrefix: setRes.data.invoice_prefix || DEFAULT_SETTINGS.invoicePrefix,
+        city: setRes.data.city || DEFAULT_SETTINGS.city,
+        signerName: setRes.data.signer_name || DEFAULT_SETTINGS.signerName,
+        companyContact: setRes.data.company_contact || DEFAULT_SETTINGS.companyContact,
+        bankInfo: setRes.data.bank_info || DEFAULT_SETTINGS.bankInfo
+      };
+    }
+  } catch (error) {
+    console.error('Gagal memuat data dari Supabase:', error);
+    showToast('Gagal memuat data dari server database.');
+  }
+}
+
+// ============================================================================
+// 3. FORMATTERS, TERBILANG, JADWAL TANGGAL KLIK & PENAMAAN FILE PDF
+// ============================================================================
+function formatRupiah(amount) {
+  const num = Number(amount) || 0;
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(num);
+}
+
+function formatNumberID(num) {
+  return new Intl.NumberFormat('id-ID').format(Number(num) || 0);
+}
+
+function parseISODate(isoStr) {
+  if (!isoStr) return null;
+  const parts = isoStr.split('-');
+  if (parts.length !== 3) return null;
+  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+}
+
+function formatDateID(isoDateString) {
+  const dateObj = parseISODate(isoDateString);
+  if (!dateObj) return isoDateString || '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(dateObj);
+}
+
+function formatShortDateID(isoDateString) {
+  const dateObj = parseISODate(isoDateString);
+  if (!dateObj) return isoDateString || '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(dateObj);
+}
+
+function getDaysRemaining(targetISO) {
+  const target = parseISODate(targetISO);
+  if (!target) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.round((target - today) / msPerDay);
+}
+
+function buildAutoScheduleText(startISO, endISO) {
+  const start = parseISODate(startISO);
+  const end = parseISODate(endISO || startISO);
+  if (!start) return '-';
+
+  const effectiveEnd = !end || end < start ? start : end;
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const diffDays = Math.round((effectiveEnd - start) / msPerDay) + 1;
+
+  const startDay = String(start.getDate()).padStart(2, '0');
+  const endDay = String(effectiveEnd.getDate()).padStart(2, '0');
+  const startMonth = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(start);
+  const endMonth = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(effectiveEnd);
+  const startYear = start.getFullYear();
+  const endYear = effectiveEnd.getFullYear();
+
+  if (diffDays === 1) return `1 Hari (${startDay} ${startMonth} ${startYear})`;
+  if (startYear === endYear && start.getMonth() === effectiveEnd.getMonth()) {
+    return `${diffDays} Hari (${startDay} - ${endDay} ${endMonth} ${endYear})`;
+  }
+  if (startYear === endYear) {
+    return `${diffDays} Hari (${startDay} ${startMonth} - ${endDay} ${endMonth} ${endYear})`;
+  }
+  return `${diffDays} Hari (${startDay} ${startMonth} ${startYear} - ${endDay} ${endMonth} ${endYear})`;
+}
+
+function getTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function terbilang(angka) {
+  const n = Math.floor(Math.abs(Number(angka) || 0));
+  if (n === 0) return 'Nol Rupiah';
+
+  const satuan = [
+    '', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima',
+    'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'
+  ];
+
+  function konversi(x) {
+    if (x < 12) return satuan[x];
+    if (x < 20) return konversi(x - 10) + ' Belas';
+    if (x < 100) return konversi(Math.floor(x / 10)) + ' Puluh ' + konversi(x % 10);
+    if (x < 200) return 'Seratus ' + konversi(x - 100);
+    if (x < 1000) return konversi(Math.floor(x / 100)) + ' Ratus ' + konversi(x % 100);
+    if (x < 2000) return 'Seribu ' + konversi(x - 1000);
+    if (x < 1000000) return konversi(Math.floor(x / 1000)) + ' Ribu ' + konversi(x % 1000);
+    if (x < 1000000000) return konversi(Math.floor(x / 1000000)) + ' Juta ' + konversi(x % 1000000);
+    if (x < 1000000000000) return konversi(Math.floor(x / 1000000000)) + ' Miliar ' + konversi(x % 1000000000);
+    return '';
+  }
+
+  return konversi(n).replace(/\s+/g, ' ').trim() + ' Rupiah';
+}
+
+function getReceiptStatusMeta(status) {
+  switch (status) {
+    case 'paid':
+      return { label: 'Lunas', stamp: 'LUNAS', className: 'paid' };
+    case 'dp':
+      return { label: 'DP (Down Payment)', stamp: 'DOWN PAYMENT', className: 'dp' };
+    default:
+      return { label: 'Menunggu Pelunasan', stamp: 'BELUM LUNAS', className: 'pending' };
+  }
+}
+
+function getInvoiceStatusMeta(status) {
+  switch (status) {
+    case 'paid':
+      return { label: 'Lunas', stamp: 'LUNAS', className: 'paid' };
+    case 'dp_paid':
+      return { label: 'DP Sudah Masuk', stamp: 'DP DITERIMA', className: 'dp_paid' };
+    default:
+      return { label: 'Belum Dibayar', stamp: 'BELUM DIBAYAR', className: 'unpaid' };
+  }
+}
+
+function generateNextReceiptNumber() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const nextSeq = String(appState.receipts.length + 1).padStart(3, '0');
+  return `${appState.settings.prefix}/${year}/${month}/${nextSeq}`;
+}
+
+function generateNextInvoiceNumber() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const nextSeq = String(appState.invoices.length + 1).padStart(3, '0');
+  return `${appState.settings.invoicePrefix}/${year}/${month}/${nextSeq}`;
+}
+
+function buildOfficialPdfFileName(docType, docNumber, clientName) {
+  const prefixLabel = docType === 'invoice' ? 'INVOICE' : 'KWITANSI';
+  const cleanCode = (docNumber || 'DOKUMEN')
+    .replace(/[\/\\:*?"<>|]/g, '-')
+    .replace(/\s+/g, '-')
+    .toUpperCase();
+
+  const cleanClient = (clientName || 'PENYEWA')
+    .replace(/[\/\\:*?"<>|]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 35);
+
+  return `${prefixLabel}_VIKENSA-TRANS_${cleanCode}_${cleanClient}.pdf`;
+}
+
+function showToast(message) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(8px)';
+    toast.style.transition = 'all 0.2s ease';
+    setTimeout(() => toast.remove(), 220);
+  }, 4200);
+}
+
+// ============================================================================
+// 4. GENERATOR FILE PDF RESMI & WHATSAPP PDF SHARE
+// ============================================================================
+async function generateDocumentPdfFile(docType, item) {
+  if (typeof window.html2pdf !== 'function') {
+    throw new Error('Pustaka html2pdf belum termuat.');
+  }
+
+  const currentScrollX = window.scrollX;
+  const currentScrollY = window.scrollY;
+  window.scrollTo(0, 0);
+
+  const overlay = document.createElement('div');
+  overlay.style.position = 'fixed';
+  overlay.style.top = '0';
+  overlay.style.left = '0';
+  overlay.style.width = '100vw';
+  overlay.style.height = '100vh';
+  overlay.style.zIndex = '99999';
+  overlay.style.backgroundColor = 'rgba(7, 17, 32, 0.85)';
+  overlay.style.overflow = 'auto';
+
+  const wrapper = document.createElement('div');
+  wrapper.style.width = '780px';
+  wrapper.style.minWidth = '780px';
+  wrapper.style.maxWidth = '780px';
+  wrapper.style.backgroundColor = '#FFFFFF';
+  wrapper.style.margin = '0';
+  wrapper.style.padding = '0';
+  wrapper.innerHTML = docType === 'invoice' ? buildInvoiceHTML(item) : buildReceiptHTML(item);
+
+  overlay.appendChild(wrapper);
+  document.body.appendChild(overlay);
+
+  const targetEl = wrapper.querySelector('.receipt-paper');
+  targetEl.style.width = '780px';
+  targetEl.style.minWidth = '780px';
+  targetEl.style.maxWidth = '780px';
+  targetEl.style.boxShadow = 'none';
+  targetEl.style.borderRadius = '0';
+  targetEl.style.margin = '0';
+
+  const headerEl = targetEl.querySelector('.receipt-header');
+  const titleBoxEl = targetEl.querySelector('.receipt-title-box');
+  const summaryGridEl = targetEl.querySelector('.receipt-summary-grid');
+  const rows = targetEl.querySelectorAll('.receipt-row');
+  const seps = targetEl.querySelectorAll('.receipt-field-sep');
+
+  if (headerEl) headerEl.style.flexDirection = 'row';
+  if (titleBoxEl) titleBoxEl.style.textAlign = 'right';
+  if (summaryGridEl) summaryGridEl.style.gridTemplateColumns = '1.2fr 0.9fr';
+  rows.forEach((row) => { row.style.gridTemplateColumns = '135px 12px 1fr'; });
+  seps.forEach((sep) => { sep.style.display = 'inline'; });
+
+  const docNum = docType === 'invoice' ? item.invoiceNumber : item.receiptNumber;
+  const fileName = buildOfficialPdfFileName(docType, docNum, item.clientName);
+
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 180));
+
+    const scale = 2;
+    const widthPx = Math.ceil(targetEl.getBoundingClientRect().width);
+    const heightPx = Math.ceil(targetEl.getBoundingClientRect().height);
+
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+
+    const safeWidthPx = Math.max(
+      Number(widthPx) || 0,
+      targetEl ? targetEl.scrollWidth : 0,
+      targetEl ? targetEl.offsetWidth : 0,
+      794
+    );
+    const safeHeightPx = Math.max(
+      Number(heightPx) || 0,
+      targetEl ? targetEl.scrollHeight : 0,
+      targetEl ? targetEl.offsetHeight : 0
+    );
+
+    // Hitung ukuran kertas dalam 'pt' (1px = 0.75pt) agar persis 1:1 dengan elemen
+    const pdfW = safeWidthPx * 0.75;
+    const pdfH = (safeHeightPx + 12) * 0.75; // tambah sedikit ruang aman di bawah
+
+    const worker = window.html2pdf()
+      .set({
+        margin: 0,
+        filename: fileName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: scale,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#FFFFFF',
+          scrollX: 0,
+          scrollY: 0,
+          x: 0,
+          y: 0,
+          width: safeWidthPx,
+          height: safeHeightPx,
+          windowWidth: safeWidthPx,
+          windowHeight: safeHeightPx + 40,
+          logging: false
+        },
+        jsPDF: {
+          unit: 'pt',
+          format: [pdfW, pdfH],
+          orientation: pdfW >= pdfH ? 'landscape' : 'portrait'
+        },
+        pagebreak: { mode: [] }
+      })
+      .from(targetEl)
+      .toImg()
+      .toPdf();
+
+    const pdfBlob = await worker.outputPdf('blob');
+    return new File([pdfBlob], fileName, { type: 'application/pdf' });
+  } finally {
+    document.body.removeChild(overlay);
+    window.scrollTo(currentScrollX, currentScrollY);
+  }
+}
+async function downloadDocumentAsPDF(docType, item) {
+  try {
+    showToast(`Menyiapkan PDF ${docType === 'invoice' ? 'Invoice' : 'Kwitansi'} resmi...`);
+    const pdfFile = await generateDocumentPdfFile(docType, item);
+    const url = URL.createObjectURL(pdfFile);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = pdfFile.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    showToast(`PDF berhasil diunduh: ${pdfFile.name}`);
+  } catch (err) {
+    console.error('Gagal membuat PDF:', err);
+    showToast('Gagal membuat PDF otomatis. Gunakan tombol Print -> Save as PDF.');
+  }
+}
+
+async function sendDocumentPdfToWhatsApp(docType, item) {
+  try {
+    showToast(`Membuat PDF ${docType === 'invoice' ? 'Invoice' : 'Kwitansi'} untuk WhatsApp...`);
+    const pdfFile = await generateDocumentPdfFile(docType, item);
+
+    const rawDigits = (item.clientPhone || '').replace(/\D/g, '');
+    let waNumber = '';
+    if (rawDigits.startsWith('0')) {
+      waNumber = '62' + rawDigits.slice(1);
+    } else if (rawDigits.startsWith('62')) {
+      waNumber = rawDigits;
+    } else if (rawDigits.length > 0) {
+      waNumber = '62' + rawDigits;
+    }
+
+    let caption = '';
+    if (docType === 'invoice') {
+      caption =
+        `Yth. *${item.clientName}*,\n` +
+        `Berikut kami lampirkan dokumen resmi *Invoice Tagihan Vikensa Trans* (*${item.invoiceNumber}*) untuk sewa unit *${item.unit}* (${item.duration}).\n\n` +
+        `• *Total Tagihan:* ${formatRupiah(item.totalAmount)}\n` +
+        `• *Minimal DP (${item.dpPercent}%):* ${formatRupiah(item.dpAmount)}\n` +
+        `• *Jatuh Tempo:* ${formatDateID(item.dueDate)}\n` +
+        `• *Rekening Resmi:* ${appState.settings.bankInfo.replace('Transfer Resmi: ', '')}\n\n` +
+        `Mohon konfirmasi bukti transfer agar jadwal armada segera kami kunci.\n_Vikensa Trans — Your Journey, Our Priority_`;
+    } else {
+      const st = getReceiptStatusMeta(item.status);
+      caption =
+        `Yth. *${item.clientName}*,\n` +
+        `Berikut kami lampirkan dokumen resmi *Kwitansi Pembayaran Vikensa Trans* (*${item.receiptNumber}*) dengan status *${st.stamp}* sebesar *${formatRupiah(item.paidAmount)}*.\n\n` +
+        `Terima kasih.\n_Vikensa Trans — Your Journey, Our Priority_`;
+    }
+
+    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      await navigator.share({ title: pdfFile.name, text: caption, files: [pdfFile] });
+      showToast('File PDF siap dikirim melalui WhatsApp.');
+      return;
+    }
+
+    const url = URL.createObjectURL(pdfFile);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = pdfFile.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    const encodedCaption = encodeURIComponent(caption);
+    const waUrl = waNumber
+      ? `https://wa.me/${waNumber}?text=${encodedCaption}`
+      : `https://wa.me/?text=${encodedCaption}`;
+
+    showToast(`File "${pdfFile.name}" telah diunduh! Silakan lampirkan pada chat WhatsApp yang terbuka.`);
+    setTimeout(() => { window.open(waUrl, '_blank', 'noopener,noreferrer'); }, 650);
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    console.error('Gagal mengirim PDF ke WA:', err);
+    showToast('Terjadi kendala saat membuat PDF. Silakan coba unduh PDF terlebih dahulu.');
+  }
+}
+
+// ============================================================================
+// 5. EKSPOR CSV & BACKUP / RESTORE JSON
+// ============================================================================
+function exportReceiptsToCSV() {
+  if (appState.receipts.length === 0) {
+    showToast('Tidak ada data kwitansi untuk diekspor.');
+    return;
+  }
+
+  const headers = [
+    'Nomor Kwitansi', 'Tanggal', 'Nama Penyewa', 'No Telepon',
+    'Unit Armada', 'Durasi / Jadwal', 'Rute Perjalanan',
+    'Total Biaya (Rp)', 'Nominal Dibayar (Rp)', 'Sisa Tagihan (Rp)',
+    'Status', 'Metode Pembayaran', 'Catatan'
+  ];
+
+  const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+  const rows = appState.receipts.map((r) => {
+    const remaining = Math.max(0, (Number(r.totalAmount) || 0) - (Number(r.paidAmount) || 0));
+    const st = getReceiptStatusMeta(r.status);
+    return [
+      r.receiptNumber, r.date, r.clientName, r.clientPhone,
+      r.unit, r.duration, r.route, r.totalAmount, r.paidAmount,
+      remaining, st.label, r.paymentMethod, r.notes
+    ].map(escapeCSV).join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Laporan-Kwitansi-VikensaTrans-${getTodayISO()}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast('Laporan CSV Kwitansi berhasil diunduh.');
+}
+
+function exportInvoicesToCSV() {
+  if (appState.invoices.length === 0) {
+    showToast('Tidak ada data invoice untuk diekspor.');
+    return;
+  }
+
+  const headers = [
+    'Nomor Invoice', 'Tanggal Terbit', 'Jatuh Tempo', 'Nama Penyewa', 'No Telepon',
+    'Unit Armada', 'Jadwal', 'Rute', 'Harga Sewa (Rp)', 'Biaya Tambahan (Rp)',
+    'Total Tagihan (Rp)', 'Minimal DP (Rp)', 'Status', 'Catatan'
+  ];
+
+  const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+  const rows = appState.invoices.map((inv) => {
+    const st = getInvoiceStatusMeta(inv.status);
+    return [
+      inv.invoiceNumber, inv.issueDate, inv.dueDate, inv.clientName, inv.clientPhone,
+      inv.unit, inv.duration, inv.route, inv.rentalFee, inv.extraFee,
+      inv.totalAmount, inv.dpAmount, st.label, inv.notes
+    ].map(escapeCSV).join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Laporan-Invoice-VikensaTrans-${getTodayISO()}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast('Laporan CSV Invoice berhasil diunduh.');
+}
+
+function backupDataToJSON() {
+  const payload = {
+    app: 'VIKENSA TRANS CLOUD BACKUP',
+    exportedAt: new Date().toISOString(),
+    settings: appState.settings,
+    invoices: appState.invoices,
+    receipts: appState.receipts,
+    maintenanceLogs: appState.maintenanceLogs,
+    compliance: appState.compliance
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Backup-VikensaTrans-${getTodayISO()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast('File cadangan JSON berhasil diunduh.');
+}
+
+function handleRestoreJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || !Array.isArray(parsed.receipts)) {
+        throw new Error('Format file backup tidak valid.');
+      }
+
+      if (!window.confirm('Unggah & pulihkan data backup ini ke Database Cloud?')) return;
+
+      showToast('Mengunggah data ke database cloud...');
+
+      if (parsed.receipts.length > 0) {
+        await supabaseClient.from('receipts').upsert(parsed.receipts.map(mapReceiptToDB));
+      }
+      if (Array.isArray(parsed.invoices) && parsed.invoices.length > 0) {
+        await supabaseClient.from('invoices').upsert(parsed.invoices.map(mapInvoiceToDB));
+      }
+      if (Array.isArray(parsed.maintenanceLogs) && parsed.maintenanceLogs.length > 0) {
+        await supabaseClient.from('maintenance_logs').upsert(parsed.maintenanceLogs.map(mapMaintToDB));
+      }
+
+      await loadStateFromCloud();
+      refreshAllViews();
+      resetCreatorForm();
+      resetInvoiceForm();
+      showToast('Data berhasil dipulihkan ke database cloud.');
+    } catch (err) {
+      console.error(err);
+      alert('Gagal memulihkan file backup ke database.');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================================
+// 6. RENDER DASHBOARD, INVOICE TABLE & RECEIPT TABLE
+// ============================================================================
+function renderHeaderAndIdentity() {
+  const dateElement = document.getElementById('current-date-display');
+  if (dateElement) {
+    dateElement.textContent = new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date());
+  }
+
+  const adminNameEl = document.getElementById('header-admin-name');
+  if (adminNameEl) adminNameEl.textContent = appState.settings.signerName;
+
+  const receiptBadge = document.getElementById('sidebar-history-count');
+  if (receiptBadge) receiptBadge.textContent = appState.receipts.length;
+
+  const invoiceBadge = document.getElementById('sidebar-invoice-count');
+  if (invoiceBadge) invoiceBadge.textContent = appState.invoices.length;
+
+  const maintBadge = document.getElementById('sidebar-maint-count');
+  if (maintBadge) maintBadge.textContent = appState.maintenanceLogs.length;
+}
+
+function renderDashboard() {
+  const receipts = appState.receipts;
+  const invoices = appState.invoices;
+  const maintLogs = appState.maintenanceLogs;
+
+  const paidCount = receipts.filter((r) => r.status === 'paid').length;
+  const unpaidInvCount = invoices.filter((i) => i.status !== 'paid').length;
+
+  const totalRevenue = receipts.reduce((sum, item) => sum + (Number(item.paidAmount) || 0), 0);
+  const totalReceivable = receipts.reduce(
+    (sum, item) => sum + Math.max(0, (Number(item.totalAmount) || 0) - (Number(item.paidAmount) || 0)),
+    0
+  );
+  const totalMaintCost = maintLogs.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+
+  document.getElementById('stat-total-receipts').textContent = receipts.length;
+  document.getElementById('stat-paid-count-tag').textContent = `${paidCount} Lunas`;
+  document.getElementById('stat-total-invoices').textContent = invoices.length;
+  document.getElementById('stat-unpaid-inv-tag').textContent = `${unpaidInvCount} Belum Lunas`;
+  document.getElementById('stat-total-revenue').textContent = formatRupiah(totalRevenue);
+  document.getElementById('stat-receivable-foot').textContent = `Sisa piutang belum lunas: ${formatRupiah(totalReceivable)}`;
+
+  const maintCostEl = document.getElementById('stat-total-maint-cost');
+  const maintFootEl = document.getElementById('stat-maint-foot');
+  if (maintCostEl) maintCostEl.textContent = formatRupiah(totalMaintCost);
+  if (maintFootEl) maintFootEl.textContent = `${maintLogs.length} catatan servis armada`;
+
+  const tbody = document.getElementById('recent-transactions-tbody');
+  if (!tbody) return;
+
+  if (receipts.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-table-cell">Belum ada data kwitansi di database. Klik "Buat Kwitansi Baru" untuk memulai.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = receipts
+    .slice(0, 5)
+    .map((item) => {
+      const st = getReceiptStatusMeta(item.status);
+      return `
+        <tr>
+          <td><span class="receipt-no">${item.receiptNumber}</span></td>
+          <td>
+            <div class="client-cell">
+              <span class="client-name">${item.clientName}</span>
+              <span class="client-contact">${item.clientPhone}</span>
+            </div>
+          </td>
+          <td>
+            <div class="fleet-cell">
+              <span class="fleet-unit">${item.unit}</span>
+              <span class="fleet-route">${item.route}</span>
+            </div>
+          </td>
+          <td>${formatShortDateID(item.date)}</td>
+          <td class="text-right">
+            <span class="amount-cell">${formatRupiah(item.paidAmount)}</span>
+          </td>
+          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function renderInvoiceTable() {
+  const tbody = document.getElementById('invoice-table-tbody');
+  if (!tbody) return;
+
+  const query = (document.getElementById('inv-search-input')?.value || '').trim().toLowerCase();
+  const statusVal = document.getElementById('inv-status-filter')?.value || 'all';
+
+  const filtered = appState.invoices.filter((item) => {
+    const matchesStatus = statusVal === 'all' || item.status === statusVal;
+    const matchesQuery =
+      !query ||
+      item.invoiceNumber.toLowerCase().includes(query) ||
+      item.clientName.toLowerCase().includes(query) ||
+      item.unit.toLowerCase().includes(query) ||
+      item.route.toLowerCase().includes(query);
+    return matchesStatus && matchesQuery;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-table-cell">Belum ada data invoice. Klik "Buat Invoice" untuk menerbitkan tagihan baru.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const st = getInvoiceStatusMeta(item.status);
+      return `
+        <tr>
+          <td><span class="receipt-no">${item.invoiceNumber}</span></td>
+          <td>
+            <div class="client-cell">
+              <span class="client-name">${item.clientName}</span>
+              <span class="client-contact">${item.clientPhone}</span>
+            </div>
+          </td>
+          <td>
+            <div class="fleet-cell">
+              <span class="fleet-unit">${item.unit}</span>
+              <span class="fleet-route">${item.route}</span>
+            </div>
+          </td>
+          <td>${formatShortDateID(item.dueDate)}</td>
+          <td class="text-right">
+            <span class="amount-cell">${formatRupiah(item.totalAmount)}</span>
+            <span class="sub-amount">DP ${item.dpPercent}%: ${formatRupiah(item.dpAmount)}</span>
+          </td>
+          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+          <td class="text-right">
+            <div class="table-actions">
+              <button type="button" class="action-icon-btn convert" title="Konversi ke Kwitansi Pembayaran" onclick="convertInvoiceToReceipt('${item.id}')">
+                <i data-lucide="file-check-2"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak Invoice" onclick="openDocumentModal('invoice', '${item.id}')">
+                <i data-lucide="eye"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Unduh PDF Invoice" onclick="downloadDocById('invoice', '${item.id}')">
+                <i data-lucide="file-down"></i>
+              </button>
+              <button type="button" class="action-icon-btn wa" title="Kirim PDF Invoice ke WhatsApp" onclick="shareDocPdfById('invoice', '${item.id}')">
+                <i data-lucide="send"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Edit Invoice" onclick="editInvoice('${item.id}')">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button type="button" class="action-icon-btn danger" title="Hapus Invoice" onclick="deleteInvoice('${item.id}')">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function renderHistoryTable() {
+  const tbody = document.getElementById('history-table-tbody');
+  if (!tbody) return;
+
+  const query = (document.getElementById('history-search-input')?.value || '').trim().toLowerCase();
+  const statusVal = document.getElementById('history-status-filter')?.value || 'all';
+
+  const filtered = appState.receipts.filter((item) => {
+    const matchesStatus = statusVal === 'all' || item.status === statusVal;
+    const matchesQuery =
+      !query ||
+      item.receiptNumber.toLowerCase().includes(query) ||
+      item.clientName.toLowerCase().includes(query) ||
+      item.unit.toLowerCase().includes(query) ||
+      item.route.toLowerCase().includes(query);
+    return matchesStatus && matchesQuery;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-table-cell">Belum ada data kwitansi. Klik "Buat Kwitansi" untuk menerbitkan bukti pembayaran.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const st = getReceiptStatusMeta(item.status);
+      const canMarkPaid = item.status !== 'paid';
+      return `
+        <tr>
+          <td><span class="receipt-no">${item.receiptNumber}</span></td>
+          <td>
+            <div class="client-cell">
+              <span class="client-name">${item.clientName}</span>
+              <span class="client-contact">${item.clientPhone}</span>
+            </div>
+          </td>
+          <td>
+            <div class="fleet-cell">
+              <span class="fleet-unit">${item.unit}</span>
+              <span class="fleet-route">${item.route}</span>
+            </div>
+          </td>
+          <td>${formatShortDateID(item.date)}</td>
+          <td class="text-right">
+            <span class="amount-cell">${formatRupiah(item.paidAmount)}</span>
+            <span class="sub-amount">Total: ${formatRupiah(item.totalAmount)}</span>
+          </td>
+          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+          <td class="text-right">
+            <div class="table-actions">
+              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak" onclick="openDocumentModal('receipt', '${item.id}')">
+                <i data-lucide="eye"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Unduh File PDF Resmi" onclick="downloadDocById('receipt', '${item.id}')">
+                <i data-lucide="file-down"></i>
+              </button>
+              <button type="button" class="action-icon-btn wa" title="Kirim File PDF ke WhatsApp" onclick="shareDocPdfById('receipt', '${item.id}')">
+                <i data-lucide="send"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Edit Kwitansi" onclick="editReceipt('${item.id}')">
+                <i data-lucide="pencil"></i>
+              </button>
+              ${
+                canMarkPaid
+                  ? `<button type="button" class="action-icon-btn success" title="Tandai Lunas" onclick="markReceiptAsPaid('${item.id}')">
+                      <i data-lucide="check-circle-2"></i>
+                    </button>`
+                  : ''
+              }
+              <button type="button" class="action-icon-btn danger" title="Hapus Kwitansi" onclick="deleteReceipt('${item.id}')">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+// ============================================================================
+// 7. PERAWATAN ARMADA (CLOUD SYNC)
+// ============================================================================
+function buildDateReminderBadge(isoDate, labelPrefix) {
+  if (!isoDate) return `<span class="kpi-tag">Belum Diatur</span>`;
+  const daysLeft = getDaysRemaining(isoDate);
+  const formatted = formatShortDateID(isoDate);
+
+  if (daysLeft < 0) {
+    return `<span class="status-badge unpaid">${labelPrefix}: Lewat ${Math.abs(daysLeft)} hari (${formatted})</span>`;
+  }
+  if (daysLeft <= 30) {
+    return `<span class="status-badge dp">${labelPrefix}: ${daysLeft} hari lagi (${formatted})</span>`;
+  }
+  return `<span class="status-badge paid">${labelPrefix}: Aman (${formatted})</span>`;
+}
+
+function renderFleetReminders() {
+  const grid = document.getElementById('fleet-reminder-grid');
+  if (!grid) return;
+
+  const fleetUnits = [
+    'Toyota Hiace Commuter 14 Seat (V001)',
+    'Toyota Hiace Commuter 14 Seat (V002)',
+    'Wuling Confero 7 Seat',
+    'Suzuki Ertiga 7 Seat'
+  ];
+
+  grid.innerHTML = fleetUnits.map((unitName) => {
+    const comp = appState.compliance[unitName] || { plate: '-', taxDate: '', kirDate: '' };
+
+    const unitLogs = appState.maintenanceLogs.filter((log) => log.unit === unitName);
+    const latestLog = unitLogs[0] || null;
+
+    const kmInfo = latestLog
+      ? `KM Terakhir: <strong>${formatNumberID(latestLog.currentKm)} km</strong> • Target Berikutnya: <strong>${formatNumberID(latestLog.nextKm)} km</strong>`
+      : 'Belum ada riwayat KM servis';
+
+    return `
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">${unitName}</span>
+          <span class="kpi-tag">${comp.plate && comp.plate !== '-' ? comp.plate : 'Plat Belum Diisi'}</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; margin: 10px 0;">
+          <div>${buildDateReminderBadge(comp.taxDate, 'Pajak STNK')}</div>
+          <div>${buildDateReminderBadge(comp.kirDate, 'Uji KIR')}</div>
+        </div>
+        <p class="kpi-foot">${kmInfo}</p>
+        <button
+           type="button"
+            class="btn-delete-comp"
+            data-unit="${unitName}"
+            style="margin-top: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px;"
+    >
+  Hapus Data
+</button>
+      </article>
+    `;
+  }).join('');
+}
+
+let editingMaintenanceId = null;
+
+function renderMaintenanceTable() {
+  const tbody = document.getElementById('maintenance-table-tbody');
+  if (!tbody) return;
+
+  const filterUnit = document.getElementById('maint-filter-unit')?.value || 'all';
+  const filtered = appState.maintenanceLogs.filter(
+    (log) => filterUnit === 'all' || log.unit === filterUnit
+  );
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-table-cell">Belum ada catatan servis armada.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((log) => `
+      <tr>
+        <td>${formatShortDateID(log.date)}</td>
+        <td><strong>${log.unit || '-'}</strong></td>
+        <td>
+          <div class="fleet-cell">
+            <span class="fleet-unit">${log.serviceType || '-'}</span>
+            ${log.notes ? `<span class="fleet-route">${log.notes}</span>` : ''}
+          </div>
+        </td>
+        <td>${formatNumberID(log.currentKm)} km</td>
+        <td><span class="status-badge dp">${formatNumberID(log.nextKm)} km</span></td>
+        <td class="text-right"><span class="amount-cell">${formatRupiah(log.cost)}</span></td>
+        <td class="text-right">
+          <button type="button" class="action-icon-btn" title="Edit Catatan Servis" onclick="openEditMaintenanceLog('${log.id}')">
+            <i data-lucide="pencil"></i>
+          </button>
+          <button type="button" class="action-icon-btn danger" title="Hapus Catatan Servis" onclick="deleteMaintenanceLog('${log.id}')">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </td>
+      </tr>
+    `)
+    .join('');
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+window.openEditMaintenanceLog = function (logId) {
+  const log = appState.maintenanceLogs.find((item) => String(item.id) === String(logId));
+  if (!log) {
+    showToast('Data catatan servis tidak ditemukan.');
+    return;
+  }
+
+  editingMaintenanceId = log.id;
+
+  // Sesuaikan ID elemen berikut dengan ID input di form servis HTML kamu
+  const fieldMap = [
+    ['maint-date', log.date || ''],
+    ['maint-unit', log.unit || ''],
+    ['maint-service-type', log.serviceType || ''],
+    ['maint-current-km', log.currentKm ?? ''],
+    ['maint-next-km', log.nextKm ?? ''],
+    ['maint-cost', log.cost ?? ''],
+    ['maint-notes', log.notes || ''],
+  ];
+
+  fieldMap.forEach(([elementId, value]) => {
+    const el = document.getElementById(elementId);
+    if (el) el.value = value;
+  });
+
+  const targetForm = document.getElementById('maintenance-form') || document.getElementById('maint-date');
+  if (targetForm) {
+    targetForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  showToast('Mode edit aktif: ubah data di form lalu simpan.');
+};
+
+window.saveEditedMaintenanceLog = async function (updatedData) {
+  if (!editingMaintenanceId) return false;
+
+  const currentLog = appState.maintenanceLogs.find(
+    (item) => String(item.id) === String(editingMaintenanceId)
+  );
+
+  const mergedItem = {
+    ...(currentLog || {}),
+    ...updatedData,
+    id: editingMaintenanceId,
+  };
+
+  const payload = mapMaintToDB(mergedItem);
+  delete payload.id;
+
+  const { error } = await supabaseClient
+    .from('maintenance_logs')
+    .update(payload)
+    .eq('id', editingMaintenanceId);
+
+  if (error) {
+    showToast('Gagal memperbarui catatan servis.');
+    return false;
+  }
+
+  const updatedRow = {
+    ...mergedItem,
+    id: editingMaintenanceId,
+    unit: payload.fleet_unit,
+    date: payload.service_date,
+    serviceType: payload.service_type,
+    currentKm: payload.odometer,
+    nextKm: payload.next_service_odometer,
+    cost: payload.cost,
+    notes: payload.description,
+  };
+
+  appState.maintenanceLogs = appState.maintenanceLogs.map((item) =>
+    String(item.id) === String(editingMaintenanceId) ? updatedRow : item
+  );
+
+  editingMaintenanceId = null;
+  refreshAllViews();
+  showToast('Catatan servis berhasil diperbarui.');
+  return true;
+};
+
+window.deleteMaintenanceLog = async function (logId) {
+  if (!window.confirm('Hapus catatan servis ini dari database?')) return;
+  const { error } = await supabaseClient.from('maintenance_logs').delete().eq('id', logId);
+  if (error) {
+    showToast('Gagal menghapus catatan servis.');
+    return;
+  }
+  if (String(editingMaintenanceId) === String(logId)) {
+    editingMaintenanceId = null;
+  }
+  appState.maintenanceLogs = appState.maintenanceLogs.filter((l) => String(l.id) !== String(logId));
+  refreshAllViews();
+  showToast('Catatan servis telah dihapus.');
+};
+
+function populateComplianceInputs(unitName) {
+  const comp = appState.compliance[unitName] || { plate: '', taxDate: '', kirDate: '' };
+  const plateEl = document.getElementById('comp-plate');
+  const taxEl = document.getElementById('comp-tax-date');
+  const kirEl = document.getElementById('comp-kir-date');
+
+  if (plateEl) plateEl.value = comp.plate === '-' ? '' : (comp.plate || '');
+  if (taxEl) taxEl.value = comp.taxDate || '';
+  if (kirEl) kirEl.value = comp.kirDate || '';
+}
+
+function initMaintenanceController() {
+  const maintForm = document.getElementById('maintenance-form');
+  const compForm = document.getElementById('compliance-form');
+  const maintDateEl = document.getElementById('maint-date');
+  const currentKmEl = document.getElementById('maint-current-km');
+  const nextKmEl = document.getElementById('maint-next-km');
+  const compUnitSelect = document.getElementById('comp-unit');
+
+  if (maintDateEl) maintDateEl.value = getTodayISO();
+
+  currentKmEl?.addEventListener('input', () => {
+    const cur = Number(currentKmEl.value) || 0;
+    if (cur > 0 && nextKmEl) {
+      nextKmEl.value = cur + 5000;
+    }
+  });
+
+  maintForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const newLog = {
+      id: 'srv-' + Date.now(),
+      unit: document.getElementById('maint-unit').value,
+      date: document.getElementById('maint-date').value || getTodayISO(),
+      serviceType: document.getElementById('maint-type').value.trim(),
+      currentKm: Number(document.getElementById('maint-current-km').value) || 0,
+      nextKm: Number(document.getElementById('maint-next-km').value) || 0,
+      cost: Number(document.getElementById('maint-cost').value) || 0,
+      notes: document.getElementById('maint-notes').value.trim()
+    };
+
+    if (editingMaintenanceId) {
+      const updated = await saveEditedMaintenanceLog(newLog);
+      if (updated) {
+        maintForm.reset();
+        if (maintDateEl) maintDateEl.value = getTodayISO();
+      }
+      return;
+    }
+
+    const { error } = await supabaseClient.from('maintenance_logs').insert([mapMaintToDB(newLog)]);
+    if (error) {
+      console.error('Error simpan maintenance_logs:', error);
+      showToast('Gagal menyimpan catatan servis ke database.');
+      return;
+    }
+
+    appState.maintenanceLogs.unshift(newLog);
+    maintForm.reset();
+    if (maintDateEl) maintDateEl.value = getTodayISO();
+    refreshAllViews();
+    showToast(`Catatan servis untuk ${newLog.unit} tersimpan di database.`);
+  });
+
+  if (compUnitSelect) {
+    populateComplianceInputs(compUnitSelect.value);
+    compUnitSelect.addEventListener('change', () => {
+      populateComplianceInputs(compUnitSelect.value);
+    });
+  }
+
+  compForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const unit = compUnitSelect?.value;
+    if (!unit) {
+      showToast('Pilih unit armada terlebih dahulu.');
+      return;
+    }
+
+    const plate = document.getElementById('comp-plate').value.trim().toUpperCase() || '-';
+    const taxDate = document.getElementById('comp-tax-date').value || '';
+    const kirDate = document.getElementById('comp-kir-date').value || '';
+
+    const payload = {
+      id: unit,
+      fleet_unit: unit,
+      plate_number: plate,
+      tax_expiry: taxDate || null,
+      stnk_expiry: taxDate || null,
+      kir_expiry: kirDate || null,
+      kir_date: kirDate || null,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await supabaseClient
+      .from('fleet_compliance')
+      .upsert(payload, { onConflict: 'fleet_unit' });
+
+    if (error) {
+      console.error('Error simpan fleet_compliance:', error);
+      showToast(`Gagal menyimpan jadwal pajak & KIR: ${error.message}`);
+      return;
+    }
+
+    appState.compliance[unit] = { plate, taxDate, kirDate };
+    refreshAllViews();
+    showToast(`Pengingat Pajak & KIR untuk ${unit} tersimpan.`);
+  });
+  document.getElementById('maint-filter-unit')?.addEventListener('change', renderMaintenanceTable);
+}
+
+// ============================================================================
+// 8. INVOICE CREATOR & CLOUD CRUD
+// ============================================================================
+function getCurrentInvoiceFormData() {
+  const startDateVal = document.getElementById('inv-start-date')?.value || getTodayISO();
+  const endDateVal = document.getElementById('inv-end-date')?.value || startDateVal;
+  const computedDuration = buildAutoScheduleText(startDateVal, endDateVal);
+
+  const rentalFee = Number(document.getElementById('inv-rental-fee')?.value) || 0;
+  const extraFee = Number(document.getElementById('inv-extra-fee')?.value) || 0;
+  const totalAmount = rentalFee + extraFee;
+  const dpPercent = Number(document.getElementById('inv-dp-percent')?.value) || 50;
+  const dpAmount = Math.round((totalAmount * dpPercent) / 100);
+
+  return {
+    id: document.getElementById('inv-edit-id')?.value || '',
+    invoiceNumber: document.getElementById('inv-number')?.value.trim() || '-',
+    issueDate: document.getElementById('inv-issue-date')?.value || getTodayISO(),
+    dueDate: document.getElementById('inv-due-date')?.value || getTodayISO(),
+    startDate: startDateVal,
+    endDate: endDateVal,
+    clientName: document.getElementById('inv-client-name')?.value.trim() || 'Nama Penyewa / Instansi',
+    clientPhone: document.getElementById('inv-client-phone')?.value.trim() || '-',
+    unit: document.getElementById('inv-unit')?.value || '-',
+    duration: computedDuration,
+    route: document.getElementById('inv-route')?.value.trim() || '-',
+    rentalFee,
+    extraFee,
+    totalAmount,
+    dpPercent,
+    dpAmount,
+    status: document.getElementById('inv-status')?.value || 'unpaid',
+    notes: document.getElementById('inv-notes')?.value.trim() || ''
+  };
+}
+
+function syncInvoiceLivePreview() {
+  const data = getCurrentInvoiceFormData();
+  const remaining = Math.max(0, data.totalAmount - data.dpAmount);
+  const st = getInvoiceStatusMeta(data.status);
+
+  const scheduleBadge = document.getElementById('inv-auto-duration-badge');
+  if (scheduleBadge) scheduleBadge.textContent = data.duration;
+
+  document.getElementById('inv-prev-no').textContent = data.invoiceNumber;
+  document.getElementById('inv-prev-issue-date').textContent = `Terbit: ${formatDateID(data.issueDate)}`;
+  document.getElementById('inv-prev-due-date').textContent = `Jatuh Tempo: ${formatDateID(data.dueDate)}`;
+  document.getElementById('inv-prev-client-name').textContent = data.clientName;
+  document.getElementById('inv-prev-client-phone').textContent = data.clientPhone;
+  document.getElementById('inv-prev-unit').textContent = data.unit;
+  document.getElementById('inv-prev-route').textContent = data.route;
+  document.getElementById('inv-prev-duration').textContent = data.duration;
+
+  const notesEl = document.getElementById('inv-prev-notes');
+  if (notesEl) notesEl.textContent = data.notes ? `Catatan: ${data.notes}` : '';
+
+  document.getElementById('inv-prev-rental-fee').textContent = formatRupiah(data.rentalFee);
+
+  const extraRow = document.getElementById('inv-prev-extra-row');
+  if (extraRow) {
+    extraRow.style.display = data.extraFee > 0 ? 'table-row' : 'none';
+    document.getElementById('inv-prev-extra-fee').textContent = formatRupiah(data.extraFee);
+  }
+
+  document.getElementById('inv-prev-total-amount').textContent = formatRupiah(data.totalAmount);
+  document.getElementById('inv-prev-dp-percent').textContent = data.dpPercent;
+  document.getElementById('inv-prev-dp-amount').textContent = formatRupiah(data.dpAmount);
+  document.getElementById('inv-prev-remaining-amount').textContent = formatRupiah(remaining);
+
+  const stampEl = document.getElementById('inv-prev-stamp');
+  if (stampEl) {
+    stampEl.className = `receipt-stamp ${st.className}`;
+    stampEl.textContent = st.stamp;
+  }
+
+  document.getElementById('inv-prev-company-contact').textContent = appState.settings.companyContact;
+  document.getElementById('inv-prev-bank-info').textContent = appState.settings.bankInfo;
+  document.getElementById('inv-prev-city-date').textContent = `${appState.settings.city}, ${formatDateID(data.issueDate)}`;
+  document.getElementById('inv-prev-signer-name').textContent = appState.settings.signerName;
+
+  const fileHintEl = document.getElementById('inv-preview-filename-hint');
+  if (fileHintEl) {
+    fileHintEl.textContent = buildOfficialPdfFileName('invoice', data.invoiceNumber, data.clientName);
+  }
+}
+
+function setInvoiceEditModeUI(isEditing, invCode = '') {
+  const banner = document.getElementById('inv-edit-banner');
+  const titleEl = document.getElementById('inv-form-title');
+  const submitLabel = document.getElementById('btn-inv-submit-label');
+  const resetLabel = document.getElementById('btn-inv-reset-label');
+
+  if (isEditing) {
+    if (banner) banner.style.display = 'flex';
+    document.getElementById('inv-edit-code').textContent = invCode;
+    if (titleEl) titleEl.textContent = 'Edit Invoice Tersimpan';
+    if (submitLabel) submitLabel.textContent = 'Simpan Perubahan';
+    if (resetLabel) resetLabel.textContent = 'Batal';
+  } else {
+    if (banner) banner.style.display = 'none';
+    if (titleEl) titleEl.textContent = 'Formulir Penerbitan Invoice (Tagihan)';
+    if (submitLabel) submitLabel.textContent = 'Simpan Invoice';
+    if (resetLabel) resetLabel.textContent = 'Reset';
+  }
+}
+
+function resetInvoiceForm() {
+  const form = document.getElementById('invoice-form');
+  if (form) form.reset();
+
+  const today = getTodayISO();
+  document.getElementById('inv-edit-id').value = '';
+  document.getElementById('inv-number').value = generateNextInvoiceNumber();
+  document.getElementById('inv-issue-date').value = today;
+  document.getElementById('inv-due-date').value = today;
+
+  const startEl = document.getElementById('inv-start-date');
+  const endEl = document.getElementById('inv-end-date');
+  if (startEl) startEl.value = today;
+  if (endEl) {
+    endEl.value = today;
+    endEl.min = today;
+  }
+
+  document.getElementById('inv-extra-fee').value = 0;
+  document.getElementById('inv-dp-percent').value = '50';
+  document.getElementById('inv-status').value = 'unpaid';
+  setInvoiceEditModeUI(false);
+  syncInvoiceLivePreview();
+}
+
+window.editInvoice = function (invoiceId) {
+  const item = appState.invoices.find((i) => i.id === invoiceId);
+  if (!item) return;
+
+  navigateToRoute('create-invoice');
+
+  const sDate = item.startDate || item.issueDate || getTodayISO();
+  const eDate = item.endDate || sDate;
+
+  document.getElementById('inv-edit-id').value = item.id;
+  document.getElementById('inv-number').value = item.invoiceNumber;
+  document.getElementById('inv-issue-date').value = item.issueDate;
+  document.getElementById('inv-due-date').value = item.dueDate;
+
+  const startEl = document.getElementById('inv-start-date');
+  const endEl = document.getElementById('inv-end-date');
+  if (startEl) startEl.value = sDate;
+  if (endEl) {
+    endEl.min = sDate;
+    endEl.value = eDate;
+  }
+
+  document.getElementById('inv-client-name').value = item.clientName;
+  document.getElementById('inv-client-phone').value = item.clientPhone;
+  document.getElementById('inv-unit').value = item.unit;
+  document.getElementById('inv-route').value = item.route;
+  document.getElementById('inv-rental-fee').value = item.rentalFee;
+  document.getElementById('inv-extra-fee').value = item.extraFee || 0;
+  document.getElementById('inv-dp-percent').value = String(item.dpPercent || 50);
+  document.getElementById('inv-status').value = item.status;
+  document.getElementById('inv-notes').value = item.notes || '';
+
+  setInvoiceEditModeUI(true, item.invoiceNumber);
+  syncInvoiceLivePreview();
+};
+
+window.convertInvoiceToReceipt = function (invoiceId) {
+  const inv = appState.invoices.find((i) => i.id === invoiceId);
+  if (!inv) return;
+
+  navigateToRoute('create-receipt');
+  resetCreatorForm();
+
+  const today = getTodayISO();
+  const sDate = inv.startDate || today;
+  const eDate = inv.endDate || sDate;
+
+  document.getElementById('inp-client-name').value = inv.clientName;
+  document.getElementById('inp-client-phone').value = inv.clientPhone;
+  document.getElementById('inp-unit').value = inv.unit;
+  document.getElementById('inp-route').value = inv.route;
+
+  const startEl = document.getElementById('inp-start-date');
+  const endEl = document.getElementById('inp-end-date');
+  if (startEl) startEl.value = sDate;
+  if (endEl) {
+    endEl.min = sDate;
+    endEl.value = eDate;
+  }
+
+  document.getElementById('inp-total-amount').value = inv.totalAmount;
+  document.getElementById('inp-paid-amount').value = inv.dpAmount || inv.totalAmount;
+  document.getElementById('inp-notes').value = `Ref Invoice: ${inv.invoiceNumber}. ${inv.notes || ''}`.trim();
+
+  autoDetectPaymentStatus();
+  syncLivePreview();
+  showToast(`Data dari ${inv.invoiceNumber} disalin ke Kwitansi. Periksa nominal lalu klik Simpan.`);
+};
+
+window.deleteInvoice = async function (invoiceId) {
+  const target = appState.invoices.find((i) => i.id === invoiceId);
+  if (!target) return;
+
+  if (!window.confirm(`Hapus invoice ${target.invoiceNumber} atas nama ${target.clientName} dari database?`)) return;
+
+  const { error } = await supabaseClient.from('invoices').delete().eq('id', invoiceId);
+  if (error) {
+    showToast('Gagal menghapus invoice dari database.');
+    return;
+  }
+
+  appState.invoices = appState.invoices.filter((i) => i.id !== invoiceId);
+  refreshAllViews();
+  showToast(`Invoice ${target.invoiceNumber} telah dihapus.`);
+};
+
+function initInvoiceForm() {
+  const form = document.getElementById('invoice-form');
+  if (!form) return;
+
+  resetInvoiceForm();
+
+  form.querySelectorAll('input[type="date"]').forEach((dateEl) => {
+    dateEl.addEventListener('click', () => {
+      if (typeof dateEl.showPicker === 'function') {
+        try { dateEl.showPicker(); } catch (_) {}
+      }
+    });
+  });
+
+  const startDateInput = document.getElementById('inv-start-date');
+  const endDateInput = document.getElementById('inv-end-date');
+
+  startDateInput?.addEventListener('change', () => {
+    if (!startDateInput.value) return;
+    if (endDateInput) {
+      endDateInput.min = startDateInput.value;
+      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+    }
+    syncInvoiceLivePreview();
+  });
+
+  endDateInput?.addEventListener('change', () => {
+    if (startDateInput?.value && endDateInput.value && endDateInput.value < startDateInput.value) {
+      endDateInput.value = startDateInput.value;
+    }
+    syncInvoiceLivePreview();
+  });
+
+  form.querySelectorAll('input, select').forEach((el) => {
+    el.addEventListener('input', syncInvoiceLivePreview);
+    el.addEventListener('change', syncInvoiceLivePreview);
+  });
+
+  document.getElementById('btn-inv-reset')?.addEventListener('click', () => {
+    resetInvoiceForm();
+    showToast('Formulir siap untuk invoice baru.');
+  });
+
+  document.getElementById('btn-inv-cancel-edit')?.addEventListener('click', () => {
+    resetInvoiceForm();
+    showToast('Mode edit invoice dibatalkan.');
+  });
+
+  document.getElementById('btn-inv-download-pdf')?.addEventListener('click', () => {
+    downloadDocumentAsPDF('invoice', getCurrentInvoiceFormData());
+  });
+
+  document.getElementById('btn-inv-whatsapp')?.addEventListener('click', () => {
+    sendDocumentPdfToWhatsApp('invoice', getCurrentInvoiceFormData());
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = getCurrentInvoiceFormData();
+
+    if (formData.id) {
+      const { error } = await supabaseClient
+        .from('invoices')
+        .update(mapInvoiceToDB(formData))
+        .eq('id', formData.id);
+
+      if (error) {
+        showToast('Gagal menyimpan perubahan invoice ke database.');
+        return;
+      }
+
+      const idx = appState.invoices.findIndex((i) => i.id === formData.id);
+      if (idx !== -1) appState.invoices[idx] = { ...formData };
+      refreshAllViews();
+      resetInvoiceForm();
+      showToast(`Perubahan pada ${formData.invoiceNumber} tersimpan di database.`);
+    } else {
+      const newInvoice = { ...formData, id: 'inv-' + Date.now() };
+      const { error } = await supabaseClient.from('invoices').insert([mapInvoiceToDB(newInvoice)]);
+
+      if (error) {
+        showToast('Gagal menyimpan invoice baru ke database.');
+        return;
+      }
+
+      appState.invoices.unshift(newInvoice);
+      refreshAllViews();
+      resetInvoiceForm();
+      showToast(`Invoice ${newInvoice.invoiceNumber} berhasil disimpan ke database.`);
+    }
+  });
+}
+
+// ============================================================================
+// 9. RECEIPT CREATOR & CLOUD CRUD
+// ============================================================================
+function autoDetectPaymentStatus() {
+  const totalVal = Number(document.getElementById('inp-total-amount')?.value) || 0;
+  const paidRaw = document.getElementById('inp-paid-amount')?.value;
+  const paidVal = Number(paidRaw) || 0;
+  const statusEl = document.getElementById('inp-status');
+  if (!statusEl) return;
+
+  if (paidRaw === '' || paidVal <= 0) {
+    statusEl.value = 'pending';
+  } else if (totalVal > 0 && paidVal < totalVal) {
+    statusEl.value = 'dp';
+  } else {
+    statusEl.value = 'paid';
+  }
+}
+
+function getCurrentFormData() {
+  const startDateVal = document.getElementById('inp-start-date')?.value || getTodayISO();
+  const endDateVal = document.getElementById('inp-end-date')?.value || startDateVal;
+  const computedDuration = buildAutoScheduleText(startDateVal, endDateVal);
+
+  return {
+    id: document.getElementById('inp-edit-id')?.value || '',
+    receiptNumber: document.getElementById('inp-receipt-no')?.value.trim() || '-',
+    date: document.getElementById('inp-date')?.value || getTodayISO(),
+    startDate: startDateVal,
+    endDate: endDateVal,
+    clientName: document.getElementById('inp-client-name')?.value.trim() || 'Nama Penyewa / Instansi',
+    clientPhone: document.getElementById('inp-client-phone')?.value.trim() || '-',
+    unit: document.getElementById('inp-unit')?.value || '-',
+    duration: computedDuration,
+    route: document.getElementById('inp-route')?.value.trim() || '-',
+    totalAmount: Number(document.getElementById('inp-total-amount')?.value) || 0,
+    paidAmount: Number(document.getElementById('inp-paid-amount')?.value) || 0,
+    status: document.getElementById('inp-status')?.value || 'paid',
+    paymentMethod: document.getElementById('inp-payment-method')?.value || 'Transfer Bank',
+    notes: document.getElementById('inp-notes')?.value.trim() || ''
+  };
+}
+
+function syncLivePreview() {
+  const data = getCurrentFormData();
+  const remaining = Math.max(0, data.totalAmount - data.paidAmount);
+  const st = getReceiptStatusMeta(data.status);
+  const formattedDate = formatDateID(data.date);
+
+  const scheduleBadge = document.getElementById('auto-duration-badge');
+  if (scheduleBadge) scheduleBadge.textContent = data.duration;
+
+  document.getElementById('prev-receipt-no').textContent = data.receiptNumber;
+  document.getElementById('prev-date').textContent = formattedDate;
+  document.getElementById('prev-client-name').textContent = data.clientName;
+  document.getElementById('prev-client-phone').textContent = data.clientPhone;
+  document.getElementById('prev-terbilang').textContent = terbilang(data.paidAmount);
+  document.getElementById('prev-unit').textContent = data.unit;
+  document.getElementById('prev-route').textContent = data.route;
+  document.getElementById('prev-duration').textContent = data.duration;
+  document.getElementById('prev-method').textContent = data.paymentMethod;
+
+  const notesEl = document.getElementById('prev-notes');
+  if (notesEl) notesEl.textContent = data.notes ? `Catatan: ${data.notes}` : '';
+
+  document.getElementById('prev-paid-amount').textContent = formatRupiah(data.paidAmount);
+  document.getElementById('prev-total-amount').textContent = formatRupiah(data.totalAmount);
+  document.getElementById('prev-remaining-amount').textContent = formatRupiah(remaining);
+
+  const stampEl = document.getElementById('prev-stamp');
+  if (stampEl) {
+    stampEl.className = `receipt-stamp ${st.className}`;
+    stampEl.textContent = st.stamp;
+  }
+
+  document.getElementById('prev-company-contact').textContent = appState.settings.companyContact;
+  document.getElementById('prev-bank-info').textContent = appState.settings.bankInfo;
+  document.getElementById('prev-city-date').textContent = `${appState.settings.city}, ${formattedDate}`;
+  document.getElementById('prev-signer-name').textContent = appState.settings.signerName;
+
+  const fileHintEl = document.getElementById('preview-filename-hint');
+  if (fileHintEl) {
+    fileHintEl.textContent = buildOfficialPdfFileName('receipt', data.receiptNumber, data.clientName);
+  }
+}
+
+function setEditModeUI(isEditing, receiptCode = '') {
+  const banner = document.getElementById('edit-mode-banner');
+  const titleEl = document.getElementById('creator-form-title');
+  const submitLabel = document.getElementById('btn-submit-label');
+  const resetLabel = document.getElementById('btn-reset-label');
+
+  if (isEditing) {
+    if (banner) banner.style.display = 'flex';
+    document.getElementById('edit-mode-code').textContent = receiptCode;
+    if (titleEl) titleEl.textContent = 'Edit Kwitansi Tersimpan';
+    if (submitLabel) submitLabel.textContent = 'Simpan Perubahan';
+    if (resetLabel) resetLabel.textContent = 'Batal';
+  } else {
+    if (banner) banner.style.display = 'none';
+    if (titleEl) titleEl.textContent = 'Formulir Penerbitan Kwitansi';
+    if (submitLabel) submitLabel.textContent = 'Simpan Kwitansi';
+    if (resetLabel) resetLabel.textContent = 'Reset';
+  }
+}
+
+function resetCreatorForm() {
+  const form = document.getElementById('receipt-form');
+  if (form) form.reset();
+
+  const today = getTodayISO();
+  document.getElementById('inp-edit-id').value = '';
+  document.getElementById('inp-receipt-no').value = generateNextReceiptNumber();
+  document.getElementById('inp-date').value = today;
+
+  const startEl = document.getElementById('inp-start-date');
+  const endEl = document.getElementById('inp-end-date');
+  if (startEl) startEl.value = today;
+  if (endEl) {
+    endEl.value = today;
+    endEl.min = today;
+  }
+
+  document.getElementById('inp-status').value = 'pending';
+  setEditModeUI(false);
+  syncLivePreview();
+}
+
+window.editReceipt = function (receiptId) {
+  const item = appState.receipts.find((r) => r.id === receiptId);
+  if (!item) return;
+
+  navigateToRoute('create-receipt');
+
+  const fallbackDate = item.date || getTodayISO();
+  const sDate = item.startDate || fallbackDate;
+  const eDate = item.endDate || sDate;
+
+  document.getElementById('inp-edit-id').value = item.id;
+  document.getElementById('inp-receipt-no').value = item.receiptNumber;
+  document.getElementById('inp-date').value = fallbackDate;
+
+  const startEl = document.getElementById('inp-start-date');
+  const endEl = document.getElementById('inp-end-date');
+  if (startEl) startEl.value = sDate;
+  if (endEl) {
+    endEl.min = sDate;
+    endEl.value = eDate;
+  }
+
+  document.getElementById('inp-client-name').value = item.clientName;
+  document.getElementById('inp-client-phone').value = item.clientPhone;
+  document.getElementById('inp-unit').value = item.unit;
+  document.getElementById('inp-route').value = item.route;
+  document.getElementById('inp-total-amount').value = item.totalAmount;
+  document.getElementById('inp-paid-amount').value = item.paidAmount;
+  document.getElementById('inp-status').value = item.status;
+  document.getElementById('inp-payment-method').value = item.paymentMethod || 'Transfer Bank';
+  document.getElementById('inp-notes').value = item.notes || '';
+
+  setEditModeUI(true, item.receiptNumber);
+  syncLivePreview();
+};
+
+function initCreatorForm() {
+  const form = document.getElementById('receipt-form');
+  if (!form) return;
+
+  resetCreatorForm();
+
+  form.querySelectorAll('input[type="date"]').forEach((dateEl) => {
+    dateEl.addEventListener('click', () => {
+      if (typeof dateEl.showPicker === 'function') {
+        try { dateEl.showPicker(); } catch (_) {}
+      }
+    });
+  });
+
+  const startDateInput = document.getElementById('inp-start-date');
+  const endDateInput = document.getElementById('inp-end-date');
+
+  startDateInput?.addEventListener('change', () => {
+    if (!startDateInput.value) return;
+    if (endDateInput) {
+      endDateInput.min = startDateInput.value;
+      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+    }
+    syncLivePreview();
+  });
+
+  endDateInput?.addEventListener('change', () => {
+    if (startDateInput?.value && endDateInput.value && endDateInput.value < startDateInput.value) {
+      endDateInput.value = startDateInput.value;
+    }
+    syncLivePreview();
+  });
+
+  const totalInput = document.getElementById('inp-total-amount');
+  const paidInput = document.getElementById('inp-paid-amount');
+  const statusSelect = document.getElementById('inp-status');
+
+  totalInput?.addEventListener('input', () => {
+    autoDetectPaymentStatus();
+    syncLivePreview();
+  });
+
+  paidInput?.addEventListener('input', () => {
+    autoDetectPaymentStatus();
+    syncLivePreview();
+  });
+
+  statusSelect?.addEventListener('change', () => {
+    if (statusSelect.value === 'paid') {
+      const totalVal = Number(totalInput?.value) || 0;
+      if (totalVal > 0 && paidInput) {
+        paidInput.value = totalVal;
+      }
+    }
+    syncLivePreview();
+  });
+
+  const otherInputs = form.querySelectorAll('#inp-receipt-no, #inp-date, #inp-client-name, #inp-client-phone, #inp-unit, #inp-route, #inp-payment-method, #inp-notes');
+  otherInputs.forEach((el) => {
+    el.addEventListener('input', syncLivePreview);
+    el.addEventListener('change', syncLivePreview);
+  });
+
+  document.getElementById('btn-reset-form')?.addEventListener('click', () => {
+    resetCreatorForm();
+    showToast('Formulir siap untuk kwitansi baru.');
+  });
+
+  document.getElementById('btn-cancel-edit')?.addEventListener('click', () => {
+    resetCreatorForm();
+    showToast('Mode edit dibatalkan.');
+  });
+
+  document.getElementById('btn-download-pdf-direct')?.addEventListener('click', () => {
+    downloadDocumentAsPDF('receipt', getCurrentFormData());
+  });
+
+  document.getElementById('btn-whatsapp-direct')?.addEventListener('click', () => {
+    sendDocumentPdfToWhatsApp('receipt', getCurrentFormData());
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = getCurrentFormData();
+
+    if (formData.id) {
+      const { error } = await supabaseClient
+        .from('receipts')
+        .update(mapReceiptToDB(formData))
+        .eq('id', formData.id);
+
+      if (error) {
+        showToast('Gagal menyimpan perubahan kwitansi ke database.');
+        return;
+      }
+
+      const idx = appState.receipts.findIndex((r) => r.id === formData.id);
+      if (idx !== -1) appState.receipts[idx] = { ...formData };
+      refreshAllViews();
+      resetCreatorForm();
+      showToast(`Perubahan pada ${formData.receiptNumber} tersimpan di database.`);
+    } else {
+      const newReceipt = { ...formData, id: 'kwt-' + Date.now() };
+      const { error } = await supabaseClient.from('receipts').insert([mapReceiptToDB(newReceipt)]);
+
+      if (error) {
+        showToast('Gagal menyimpan kwitansi baru ke database.');
+        return;
+      }
+
+      appState.receipts.unshift(newReceipt);
+      refreshAllViews();
+      resetCreatorForm();
+      showToast(`Kwitansi ${newReceipt.receiptNumber} berhasil disimpan ke database.`);
+    }
+  });
+}
+
+// ============================================================================
+// 10. HTML BUILDERS (INVOICE & KWITANSI) + MODAL & PRINT ENGINE
+// ============================================================================
+function buildInvoiceHTML(item) {
+  const remaining = Math.max(0, (Number(item.totalAmount) || 0) - (Number(item.dpAmount) || 0));
+  const st = getInvoiceStatusMeta(item.status);
+
+  return `
+    <div class="receipt-paper">
+      <div class="receipt-top-bar"></div>
+      <div class="receipt-header">
+        <div class="receipt-brand">
+          <img src="assets/logo.png" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <div>
+            <h2 class="receipt-company">VIKENSA TRANS</h2>
+            <p class="receipt-tagline">Your Journey, Our Priority</p>
+            <p class="receipt-address">${appState.settings.companyContact}</p>
+          </div>
+        </div>
+        <div class="receipt-title-box">
+          <span class="receipt-doc-type invoice-badge">INVOICE TAGIHAN</span>
+          <span class="receipt-doc-no">${item.invoiceNumber}</span>
+          <span class="receipt-doc-date">Terbit: ${formatDateID(item.issueDate)}</span>
+          <span class="receipt-due-text">Jatuh Tempo: ${formatDateID(item.dueDate)}</span>
+        </div>
+      </div>
+
+      <div class="receipt-divider"></div>
+
+      <div class="receipt-body">
+        <div class="receipt-row">
+          <span class="receipt-field-label">Ditagihkan Kepada</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">
+            <strong>${item.clientName}</strong>
+            <span class="receipt-sub-val">${item.clientPhone}</span>
+          </div>
+        </div>
+
+        <table class="invoice-items-table">
+          <thead>
+            <tr>
+              <th>Deskripsi Layanan Sewa Armada</th>
+              <th class="text-right">Jumlah (IDR)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>${item.unit}</strong>
+                <div class="invoice-item-sub">
+                  <span>Rute: <strong>${item.route}</strong></span> •
+                  <span>Jadwal: <strong>${item.duration || '-'}</strong></span>
+                </div>
+                ${item.notes ? `<div class="invoice-item-note">Catatan: ${item.notes}</div>` : ''}
+              </td>
+              <td class="text-right">${formatRupiah(item.rentalFee)}</td>
+            </tr>
+            ${
+              Number(item.extraFee) > 0
+                ? `<tr>
+                    <td>Biaya Tambahan / Operasional / Tol / Parkir</td>
+                    <td class="text-right">${formatRupiah(item.extraFee)}</td>
+                  </tr>`
+                : ''
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="receipt-summary-grid">
+        <div class="receipt-payment-box">
+          <div class="nominal-tag">
+            <span>TOTAL TAGIHAN SEWA</span>
+            <strong>${formatRupiah(item.totalAmount)}</strong>
+          </div>
+          <div class="nominal-breakdown">
+            <div>
+              <span>Minimal DP (${item.dpPercent || 50}%):</span>
+              <strong>${formatRupiah(item.dpAmount)}</strong>
+            </div>
+            <div>
+              <span>Sisa Pelunasan:</span>
+              <strong>${formatRupiah(remaining)}</strong>
+            </div>
+          </div>
+          <div class="invoice-bank-box">
+            <strong>Instruksi Pembayaran Transfer:</strong>
+            <span>${appState.settings.bankInfo}</span>
+          </div>
+        </div>
+
+        <div class="receipt-sign-area">
+          <div class="receipt-stamp ${st.className}">${st.stamp}</div>
+          <p class="sign-date">${appState.settings.city}, ${formatDateID(item.issueDate)}</p>
+          <p class="sign-role">Hormat Kami,</p>
+          <div class="sign-space"></div>
+          <p class="sign-name">${appState.settings.signerName}</p>
+          <p class="sign-company">Vikensa Trans Management</p>
+        </div>
+      </div>
+
+      <div class="receipt-footer-bar">
+        <span>Harap melakukan konfirmasi bukti transfer kepada Admin Vikensa Trans untuk penerbitan Kwitansi Resmi.</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildReceiptHTML(item) {
+  const remaining = Math.max(0, (Number(item.totalAmount) || 0) - (Number(item.paidAmount) || 0));
+  const st = getReceiptStatusMeta(item.status);
+  const formattedDate = formatDateID(item.date);
+
+  return `
+    <div class="receipt-paper">
+      <div class="receipt-top-bar"></div>
+      <div class="receipt-header">
+        <div class="receipt-brand">
+          <img src="assets/logo.png" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <div>
+            <h2 class="receipt-company">VIKENSA TRANS</h2>
+            <p class="receipt-tagline">Your Journey, Our Priority</p>
+            <p class="receipt-address">${appState.settings.companyContact}</p>
+          </div>
+        </div>
+        <div class="receipt-title-box">
+          <span class="receipt-doc-type">KWITANSI PEMBAYARAN</span>
+          <span class="receipt-doc-no">${item.receiptNumber}</span>
+          <span class="receipt-doc-date">${formattedDate}</span>
+        </div>
+      </div>
+
+      <div class="receipt-divider"></div>
+
+      <div class="receipt-body">
+        <div class="receipt-row">
+          <span class="receipt-field-label">Telah Terima Dari</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">
+            <strong>${item.clientName}</strong>
+            <span class="receipt-sub-val">${item.clientPhone}</span>
+          </div>
+        </div>
+
+        <div class="receipt-row">
+          <span class="receipt-field-label">Uang Sejumlah</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-terbilang-box">
+            <em>${terbilang(item.paidAmount)}</em>
+          </div>
+        </div>
+
+        <div class="receipt-row">
+          <span class="receipt-field-label">Untuk Pembayaran</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">
+            <strong>${item.unit}</strong>
+            <div class="receipt-detail-list">
+              <span><strong>Rute:</strong> ${item.route}</span>
+              <span><strong>Jadwal:</strong> ${item.duration || '-'}</span>
+              <span><strong>Metode:</strong> ${item.paymentMethod || 'Transfer Bank'}</span>
+            </div>
+            ${item.notes ? `<p class="receipt-notes-text">Catatan: ${item.notes}</p>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-summary-grid">
+        <div class="receipt-payment-box">
+          <div class="nominal-tag">
+            <span>NOMINAL DITERIMA</span>
+            <strong>${formatRupiah(item.paidAmount)}</strong>
+          </div>
+          <div class="nominal-breakdown">
+            <div>
+              <span>Total Tagihan:</span>
+              <strong>${formatRupiah(item.totalAmount)}</strong>
+            </div>
+            <div>
+              <span>Sisa Tagihan:</span>
+              <strong>${formatRupiah(remaining)}</strong>
+            </div>
+          </div>
+          <div class="receipt-bank-note">${appState.settings.bankInfo}</div>
+        </div>
+
+        <div class="receipt-sign-area">
+          <div class="receipt-stamp ${st.className}">${st.stamp}</div>
+          <p class="sign-date">${appState.settings.city}, ${formattedDate}</p>
+          <p class="sign-role">Hormat Kami,</p>
+          <div class="sign-space"></div>
+          <p class="sign-name">${appState.settings.signerName}</p>
+          <p class="sign-company">Vikensa Trans Management</p>
+        </div>
+      </div>
+
+      <div class="receipt-footer-bar">
+        <span>Dokumen ini sah dan diterbitkan secara digital oleh Sistem Administrasi Vikensa Trans.</span>
+      </div>
+    </div>
+  `;
+}
+
+function printReceiptElement(sourceElement) {
+  const printMount = document.getElementById('print-mount');
+  if (!printMount || !sourceElement) return;
+
+  printMount.innerHTML = '';
+  printMount.appendChild(sourceElement.cloneNode(true));
+  window.print();
+}
+
+window.openDocumentModal = function (docType, docId) {
+  const item = docType === 'invoice'
+    ? appState.invoices.find((i) => i.id === docId)
+    : appState.receipts.find((r) => r.id === docId);
+  if (!item) return;
+
+  appState.activeModalDoc = { type: docType, id: docId };
+  const modal = document.getElementById('receipt-modal');
+  const modalTitle = document.getElementById('modal-title');
+  const modalBody = document.getElementById('modal-receipt-body');
+  const modalSub = document.getElementById('modal-receipt-subtitle');
+
+  const docNum = docType === 'invoice' ? item.invoiceNumber : item.receiptNumber;
+  if (modalTitle) modalTitle.textContent = docType === 'invoice' ? 'Detail & Cetak Invoice' : 'Detail & Cetak Kwitansi';
+  if (modalSub) modalSub.textContent = buildOfficialPdfFileName(docType, docNum, item.clientName);
+  if (modalBody) modalBody.innerHTML = docType === 'invoice' ? buildInvoiceHTML(item) : buildReceiptHTML(item);
+  if (modal) modal.classList.add('active');
+};
+
+window.downloadDocById = function (docType, docId) {
+  const item = docType === 'invoice'
+    ? appState.invoices.find((i) => i.id === docId)
+    : appState.receipts.find((r) => r.id === docId);
+  if (!item) return;
+  downloadDocumentAsPDF(docType, item);
+};
+
+window.shareDocPdfById = function (docType, docId) {
+  const item = docType === 'invoice'
+    ? appState.invoices.find((i) => i.id === docId)
+    : appState.receipts.find((r) => r.id === docId);
+  if (!item) return;
+  sendDocumentPdfToWhatsApp(docType, item);
+};
+
+window.markReceiptAsPaid = async function (receiptId) {
+  const idx = appState.receipts.findIndex((r) => r.id === receiptId);
+  if (idx === -1) return;
+
+  const total = appState.receipts[idx].totalAmount;
+  const { error } = await supabaseClient
+    .from('receipts')
+    .update({ status: 'paid', paid_amount: total })
+    .eq('id', receiptId);
+
+  if (error) {
+    showToast('Gagal memperbarui status kwitansi di database.');
+    return;
+  }
+
+  appState.receipts[idx].status = 'paid';
+  appState.receipts[idx].paidAmount = total;
+  refreshAllViews();
+  showToast(`Status ${appState.receipts[idx].receiptNumber} diperbarui menjadi LUNAS.`);
+};
+
+window.deleteReceipt = async function (receiptId) {
+  const target = appState.receipts.find((r) => r.id === receiptId);
+  if (!target) return;
+
+  if (!window.confirm(`Hapus kwitansi ${target.receiptNumber} atas nama ${target.clientName} dari database?`)) return;
+
+  const { error } = await supabaseClient.from('receipts').delete().eq('id', receiptId);
+  if (error) {
+    showToast('Gagal menghapus kwitansi dari database.');
+    return;
+  }
+
+  appState.receipts = appState.receipts.filter((r) => r.id !== receiptId);
+  refreshAllViews();
+  showToast(`Kwitansi ${target.receiptNumber} telah dihapus.`);
+};
+
+function initModalAndHistoryControls() {
+  const modal = document.getElementById('receipt-modal');
+  const closeBtn = document.getElementById('btn-modal-close');
+  const printBtn = document.getElementById('btn-modal-print');
+  const downloadPdfBtn = document.getElementById('btn-modal-download-pdf');
+  const waBtn = document.getElementById('btn-modal-whatsapp');
+
+  closeBtn?.addEventListener('click', () => modal?.classList.remove('active'));
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('active');
+  });
+
+  printBtn?.addEventListener('click', () => {
+    const receiptNode = document.querySelector('#modal-receipt-body .receipt-paper');
+    printReceiptElement(receiptNode);
+  });
+
+  downloadPdfBtn?.addEventListener('click', () => {
+    if (!appState.activeModalDoc) return;
+    window.downloadDocById(appState.activeModalDoc.type, appState.activeModalDoc.id);
+  });
+
+  waBtn?.addEventListener('click', () => {
+    if (!appState.activeModalDoc) return;
+    window.shareDocPdfById(appState.activeModalDoc.type, appState.activeModalDoc.id);
+  });
+
+  document.getElementById('history-search-input')?.addEventListener('input', renderHistoryTable);
+  document.getElementById('history-status-filter')?.addEventListener('change', renderHistoryTable);
+  document.getElementById('inv-search-input')?.addEventListener('input', renderInvoiceTable);
+  document.getElementById('inv-status-filter')?.addEventListener('change', renderInvoiceTable);
+
+  document.getElementById('btn-dash-export-csv')?.addEventListener('click', exportReceiptsToCSV);
+  document.getElementById('btn-history-export-csv')?.addEventListener('click', exportReceiptsToCSV);
+  document.getElementById('btn-inv-export-csv')?.addEventListener('click', exportInvoicesToCSV);
+}
+
+// ============================================================================
+// 11. SETTINGS & BACKUP CONTROLLER (CLOUD SYNC)
+// ============================================================================
+function populateSettingsForm() {
+  document.getElementById('set-prefix').value = appState.settings.prefix;
+  document.getElementById('set-inv-prefix').value = appState.settings.invoicePrefix || 'VKS/INV';
+  document.getElementById('set-city').value = appState.settings.city;
+  document.getElementById('set-signer').value = appState.settings.signerName;
+  document.getElementById('set-contact').value = appState.settings.companyContact;
+  document.getElementById('set-bank').value = appState.settings.bankInfo;
+}
+
+function initSettingsForm() {
+  populateSettingsForm();
+
+  document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const updatedSettings = {
+      prefix: document.getElementById('set-prefix').value.trim() || 'VKS/KWT',
+      invoicePrefix: document.getElementById('set-inv-prefix').value.trim() || 'VKS/INV',
+      city: document.getElementById('set-city').value.trim() || 'Cianjur',
+      signerName: document.getElementById('set-signer').value.trim() || 'Admin Operasional',
+      companyContact: document.getElementById('set-contact').value.trim(),
+      bankInfo: document.getElementById('set-bank').value.trim()
+    };
+
+    const { error } = await supabaseClient.from('app_settings').upsert({
+      id: 1,
+      prefix: updatedSettings.prefix,
+      invoice_prefix: updatedSettings.invoicePrefix,
+      city: updatedSettings.city,
+      signer_name: updatedSettings.signerName,
+      company_contact: updatedSettings.companyContact,
+      bank_info: updatedSettings.bankInfo
+    });
+
+    if (error) {
+      showToast('Gagal menyimpan pengaturan ke database.');
+      return;
+    }
+
+    appState.settings = updatedSettings;
+    refreshAllViews();
+    if (!document.getElementById('inp-edit-id').value) {
+      document.getElementById('inp-receipt-no').value = generateNextReceiptNumber();
+    }
+    if (!document.getElementById('inv-edit-id').value) {
+      document.getElementById('inv-number').value = generateNextInvoiceNumber();
+    }
+    syncLivePreview();
+    syncInvoiceLivePreview();
+    showToast('Pengaturan berhasil disimpan ke database cloud.');
+  });
+
+  document.getElementById('btn-backup-json')?.addEventListener('click', backupDataToJSON);
+  document.getElementById('inp-restore-json')?.addEventListener('change', handleRestoreJSON);
+
+  document.getElementById('btn-reset-demo-data')?.addEventListener('click', async () => {
+    if (!window.confirm('Yakin ingin menghapus seluruh riwayat Invoice & Kwitansi di Database Cloud?')) return;
+    await Promise.all([
+      supabaseClient.from('receipts').delete().neq('id', ''),
+      supabaseClient.from('invoices').delete().neq('id', '')
+    ]);
+    appState.receipts = [];
+    appState.invoices = [];
+    refreshAllViews();
+    resetCreatorForm();
+    resetInvoiceForm();
+    showToast('Seluruh riwayat transaksi di database telah dikosongkan.');
+  });
+}
+
+// ============================================================================
+// 12. SPA NAVIGATION & MOBILE SIDEBAR
+// ============================================================================
+function navigateToRoute(routeKey) {
+  if (!ROUTE_META[routeKey]) return;
+
+  appState.currentRoute = routeKey;
+  const navItems = document.querySelectorAll('.nav-item');
+  const viewSections = document.querySelectorAll('.view-section');
+  const pageTitleEl = document.getElementById('page-title');
+  const pageSubtitleEl = document.getElementById('page-subtitle');
+
+  navItems.forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-route') === routeKey);
+  });
+
+  viewSections.forEach((section) => {
+    section.classList.toggle('active', section.id === `view-${routeKey}`);
+  });
+
+  if (pageTitleEl) pageTitleEl.textContent = ROUTE_META[routeKey].title;
+  if (pageSubtitleEl) pageSubtitleEl.textContent = ROUTE_META[routeKey].subtitle;
+
+  if (routeKey === 'create-receipt') syncLivePreview();
+  if (routeKey === 'create-invoice') syncInvoiceLivePreview();
+  if (routeKey === 'maintenance') {
+    renderFleetReminders();
+    renderMaintenanceTable();
+  }
+
+  document.getElementById('sidebar')?.classList.remove('open');
+  document.getElementById('sidebar-overlay')?.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function initNavigation() {
+  const navItems = document.querySelectorAll('.nav-item');
+  const routeTriggers = document.querySelectorAll('[data-route-trigger]');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  const openSidebarBtn = document.getElementById('open-sidebar-btn');
+  const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+  navItems.forEach((btn) => {
+    btn.addEventListener('click', () => navigateToRoute(btn.getAttribute('data-route')));
+  });
+
+  routeTriggers.forEach((trigger) => {
+    trigger.addEventListener('click', () => navigateToRoute(trigger.getAttribute('data-route-trigger')));
+  });
+
+  openSidebarBtn?.addEventListener('click', () => {
+    sidebar?.classList.add('open');
+    overlay?.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  });
+
+  const closeSidebar = () => {
+    sidebar?.classList.remove('open');
+    overlay?.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  closeSidebarBtn?.addEventListener('click', closeSidebar);
+  overlay?.addEventListener('click', closeSidebar);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSidebar();
+      document.getElementById('receipt-modal')?.classList.remove('active');
+    }
+  });
+}
+
+function refreshAllViews() {
+  renderHeaderAndIdentity();
+  renderDashboard();
+  renderInvoiceTable();
+  renderHistoryTable();
+  renderFleetReminders();
+  renderMaintenanceTable();
+}
+
+async function deleteCompliance(unit) {
+  if (!unit) return;
+
+  const ok = confirm(`Hapus data Pajak & KIR untuk ${unit}?`);
+  if (!ok) return;
+
+  const { error } = await supabaseClient
+    .from('fleet_compliance')
+    .delete()
+    .eq('fleet_unit', unit);
+
+  if (error) {
+    console.error('Gagal hapus fleet_compliance:', error);
+    showToast(`Gagal menghapus data ${unit}: ${error.message}`);
+    return;
+  }
+
+  delete appState.compliance[unit];
+  refreshAllViews();
+  showToast(`Data Pajak & KIR untuk ${unit} berhasil dihapus.`);
+}
+
+document.getElementById('fleet-reminder-grid')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('.btn-delete-comp');
+  if (!btn) return;
+
+  const unit = btn.getAttribute('data-unit');
+  deleteCompliance(unit);
+});
+
+
+// ============================================================================
+// 13. AUTHENTICATION & BOOTSTRAP APPLICATION
+// ============================================================================
+let appInitialized = false;
+
+async function startAuthenticatedApp() {
+  const authScreen = document.getElementById('auth-screen');
+  if (authScreen) authScreen.style.display = 'none';
+
+  await loadStateFromCloud();
+
+  if (!appInitialized) {
+    initInvoiceForm();
+    initCreatorForm();
+    initMaintenanceController();
+    initModalAndHistoryControls();
+    initSettingsForm();
+    initNavigation();
+    appInitialized = true;
+  } else {
+    populateSettingsForm();
+    resetInvoiceForm();
+    resetCreatorForm();
+  }
+
+  refreshAllViews();
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+function showLoginScreen() {
+  const authScreen = document.getElementById('auth-screen');
+  if (authScreen) authScreen.style.display = 'flex';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+
+  const loginForm = document.getElementById('login-form');
+  const loginErrorMsg = document.getElementById('login-error-msg');
+  const loginSubmitBtn = document.getElementById('btn-login-submit');
+
+  loginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    if (loginErrorMsg) loginErrorMsg.style.display = 'none';
+    if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+    if (loginSubmitBtn) loginSubmitBtn.disabled = false;
+
+    if (error) {
+      if (loginErrorMsg) {
+        loginErrorMsg.textContent = 'Email atau password salah. Silakan periksa kembali.';
+        loginErrorMsg.style.display = 'block';
+      }
+      return;
+    }
+
+    loginForm.reset();
+    showToast('Login berhasil! Memuat data dari database...');
+    await startAuthenticatedApp();
+  });
+
+  document.getElementById('btn-logout')?.addEventListener('click', async () => {
+    await supabaseClient.auth.signOut();
+    showLoginScreen();
+    showToast('Anda telah keluar dari sistem.');
+  });
+
+  // Cek sesi login saat halaman dibuka
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    await startAuthenticatedApp();
+  } else {
+    showLoginScreen();
+  }
+});

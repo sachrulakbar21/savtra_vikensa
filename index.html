@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIKENSA TRANS — Sistem Administrasi Invoice, Kwitansi &amp; Armada</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- html2pdf.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ==================== HALAMAN LOGIN RESMI ==================== -->
+  <div id="auth-screen" style="position:fixed; inset:0; z-index:10000; background:linear-gradient(135deg, #071120 0%, #0F2342 100%); display:flex; align-items:center; justify-content:center; padding:20px;">
+    <div class="panel-card" style="width:100%; max-width:400px; padding:32px; box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+      <div style="text-align:center; margin-bottom:24px;">
+        <img src="assets/logo.png" alt="Vikensa Trans" style="height:54px; margin:0 auto 12px;" onerror="this.style.display='none';" />
+        <h2 style="font-size:1.35rem; font-weight:800; color:#0F2342; margin:0;">VIKENSA TRANS</h2>
+        <p style="font-size:0.85rem; color:#64748B; margin-top:4px;">Login Sistem Administrasi &amp; Armada</p>
+      </div>
+
+      <form id="login-form" class="receipt-form">
+        <div class="form-group">
+          <label for="login-email">Email Admin</label>
+          <input type="email" id="login-email" class="form-control" placeholder="admin@vikensatrans.com" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required />
+        </div>
+        <p id="login-error-msg" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
+        <button type="submit" id="btn-login-submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
+          <i data-lucide="log-in"></i>
+          <span>Masuk ke Sistem</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Mobile Overlay Backdrop -->
+  <div id="sidebar-overlay" class="sidebar-overlay no-print"></div>
+
+  <div class="app-shell no-print">
+    <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-header">
+        <div class="brand-card">
+          <img
+            src="assets/logo.png"
+            alt="Logo Vikensa Trans"
+            class="brand-logo"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="brand-fallback" style="display: none;">
+            <span>VIKENSA TRANS</span>
+          </div>
+        </div>
+        <div class="brand-meta">
+          <span class="brand-name">VIKENSA TRANS</span>
+          <span class="brand-slogan">Your Journey, Our Priority</span>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" aria-label="Tutup Menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">RINGKASAN</span>
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-item active" data-route="dashboard">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </button>
+          </li>
+        </ul>
+
+        <span class="nav-section-label" style="margin-top: 10px;">TAGIHAN (INVOICE)</span>
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-item" data-route="create-invoice">
+              <i data-lucide="file-spreadsheet"></i>
+              <span>Buat Invoice</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-route="invoice-history">
+              <i data-lucide="folder-clock"></i>
+              <span>Riwayat Invoice</span>
+              <span id="sidebar-invoice-count" class="nav-count">0</span>
+            </button>
+          </li>
+        </ul>
+
+        <span class="nav-section-label" style="margin-top: 10px;">PEMBAYARAN (KWITANSI)</span>
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-item" data-route="create-receipt">
+              <i data-lucide="file-plus-2"></i>
+              <span>Buat Kwitansi</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-route="history">
+              <i data-lucide="history"></i>
+              <span>Riwayat Kwitansi</span>
+              <span id="sidebar-history-count" class="nav-count">0</span>
+            </button>
+          </li>
+        </ul>
+
+        <span class="nav-section-label" style="margin-top: 10px;">OPERASIONAL UNIT</span>
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-item" data-route="maintenance">
+              <i data-lucide="wrench"></i>
+              <span>Perawatan Armada</span>
+              <span id="sidebar-maint-count" class="nav-count">0</span>
+            </button>
+          </li>
+        </ul>
+
+        <span class="nav-section-label" style="margin-top: 10px;">SISTEM</span>
+        <ul class="nav-list">
+          <li>
+            <button type="button" class="nav-item" data-route="settings">
+              <i data-lucide="settings"></i>
+              <span>Pengaturan</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="fleet-status-box" style="margin-bottom: 10px;">
+          <div class="fleet-status-indicator">
+            <span class="pulse-dot"></span>
+            <span>Cloud Database Aktif</span>
+          </div>
+          <p class="fleet-subtext">Tersinkronisasi Otomatis</p>
+        </div>
+        <button type="button" id="btn-logout" class="btn-secondary" style="width:100%; justify-content:center;">
+          <i data-lucide="log-out"></i>
+          <span>Keluar (Logout)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="main-wrapper">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="icon-btn mobile-only" aria-label="Buka Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Ringkasan operasional, tagihan invoice &amp; kwitansi armada</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="date-pill">
+            <i data-lucide="calendar"></i>
+            <span id="current-date-display">Memuat tanggal...</span>
+          </div>
+          <div class="topbar-divider"></div>
+          <div class="user-profile">
+            <div class="user-info">
+              <span id="header-admin-name" class="user-name">Admin Operasional</span>
+              <span class="user-role">Vikensa Trans Management</span>
+            </div>
+            <div class="user-avatar" aria-hidden="true">VT</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dynamic Content -->
+      <main class="content-area">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="view-section active" aria-labelledby="page-title">
+          <div class="dashboard-action-bar">
+            <div class="welcome-strip">
+              <span class="gold-dot"></span>
+              <span>Panel Administrasi Invoice Tagihan &amp; Kwitansi Pembayaran Vikensa Trans</span>
+            </div>
+            <div class="action-bar-buttons">
+              <button type="button" id="btn-dash-export-csv" class="btn-secondary">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>Ekspor CSV Kwitansi</span>
+              </button>
+              <button type="button" class="btn-gold-outline" data-route-trigger="create-invoice">
+                <i data-lucide="file-text"></i>
+                <span>Buat Invoice Tagihan</span>
+              </button>
+              <button type="button" class="btn-primary" data-route-trigger="create-receipt">
+                <i data-lucide="plus"></i>
+                <span>Buat Kwitansi Baru</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Summary KPI Cards -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Kwitansi</span>
+                <div class="kpi-icon navy">
+                  <i data-lucide="file-check-2"></i>
+                </div>
+              </div>
+              <div class="kpi-body">
+                <strong id="stat-total-receipts" class="kpi-value">0</strong>
+                <span id="stat-paid-count-tag" class="kpi-tag">0 Lunas</span>
+              </div>
+              <p class="kpi-foot">Bukti pembayaran resmi tersimpan</p>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Invoice</span>
+                <div class="kpi-icon navy">
+                  <i data-lucide="file-spreadsheet"></i>
+                </div>
+              </div>
+              <div class="kpi-body">
+                <strong id="stat-total-invoices" class="kpi-value">0</strong>
+                <span id="stat-unpaid-inv-tag" class="kpi-tag">0 Belum Lunas</span>
+              </div>
+              <p class="kpi-foot">Faktur tagihan sewa armada</p>
+            </article>
+
+            <article class="kpi-card highlight-gold">
+              <div class="kpi-header">
+                <span class="kpi-label">Pendapatan Masuk</span>
+                <div class="kpi-icon gold">
+                  <i data-lucide="wallet"></i>
+                </div>
+              </div>
+              <div class="kpi-body">
+                <strong id="stat-total-revenue" class="kpi-value">Rp 0</strong>
+              </div>
+              <p id="stat-receivable-foot" class="kpi-foot">Sisa piutang belum lunas: Rp 0</p>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Biaya Servis Armada</span>
+                <div class="kpi-icon navy">
+                  <i data-lucide="wrench"></i>
+                </div>
+              </div>
+              <div class="kpi-body">
+                <strong id="stat-total-maint-cost" class="kpi-value">Rp 0</strong>
+              </div>
+              <p id="stat-maint-foot" class="kpi-foot">0 catatan perawatan tercatat</p>
+            </article>
+          </div>
+
+          <!-- Hidden placeholders for compatibility -->
+          <span id="stat-latest-tx-code" style="display:none;">-</span>
+          <span id="stat-latest-tx-status" style="display:none;">-</span>
+          <span id="stat-latest-tx-meta" style="display:none;">-</span>
+
+          <!-- Recent Receipts Table -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Kwitansi Pembayaran Terbaru</h2>
+                <p class="panel-subtitle">5 penerbitan kwitansi terakhir pada sistem Vikensa Trans</p>
+              </div>
+              <button type="button" class="btn-secondary" data-route-trigger="history">
+                <span>Lihat Semua Kwitansi</span>
+                <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No. Kwitansi</th>
+                    <th>Nama Penyewa</th>
+                    <th>Unit Armada &amp; Rute</th>
+                    <th>Tanggal</th>
+                    <th class="text-right">Nominal Masuk</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-transactions-tbody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: BUAT INVOICE (FAKTUR TAGIHAN) ==================== -->
+        <section id="view-create-invoice" class="view-section">
+          <div class="creator-layout">
+            <!-- Form Input Invoice -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 id="inv-form-title" class="panel-title">Formulir Penerbitan Invoice (Tagihan)</h2>
+                  <p class="panel-subtitle">Buat faktur tagihan sebelum pelanggan melakukan transfer pembayaran</p>
+                </div>
+              </div>
+
+              <!-- Banner Mode Edit Invoice -->
+              <div id="inv-edit-banner" class="edit-mode-banner" style="display: none;">
+                <div class="edit-mode-info">
+                  <i data-lucide="pencil-line"></i>
+                  <span>Mode Edit Invoice: <strong id="inv-edit-code">-</strong></span>
+                </div>
+                <button type="button" id="btn-inv-cancel-edit" class="btn-link-cancel">Batal Edit</button>
+              </div>
+
+              <form id="invoice-form" class="receipt-form">
+                <input type="hidden" id="inv-edit-id" value="" />
+
+                <div class="form-section-title">1. Informasi Faktur Tagihan</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-number">Nomor Invoice</label>
+                    <input type="text" id="inv-number" class="form-control mono-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-issue-date">Tanggal Terbit Invoice</label>
+                    <input type="date" id="inv-issue-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-due-date">Jatuh Tempo Pembayaran *</label>
+                    <input type="date" id="inv-due-date" class="form-control date-picker-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-status">Status Tagihan</label>
+                    <select id="inv-status" class="form-control">
+                      <option value="unpaid">Belum Dibayar (Unpaid)</option>
+                      <option value="dp_paid">DP Sudah Masuk</option>
+                      <option value="paid">Lunas (Paid)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-section-title">2. Ditagihkan Kepada (Bill To)</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-client-name">Nama Penyewa / Instansi *</label>
+                    <input type="text" id="inv-client-name" class="form-control" placeholder="Contoh: PT Maju Jaya / Bpk. Ahmad" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-client-phone">No. WhatsApp / Telepon *</label>
+                    <input type="tel" id="inv-client-phone" class="form-control" placeholder="Contoh: 0812-3456-7890" required />
+                  </div>
+                </div>
+
+                <div class="form-section-title">3. Rincian Sewa Armada &amp; Jadwal</div>
+                <div class="form-group">
+                  <label for="inv-unit">Pilihan Unit Armada *</label>
+                  <select id="inv-unit" class="form-control" required>
+                    <option value="Toyota Hiace Commuter 14 Seat">Toyota Hiace Commuter 14 Seat</option>
+                    <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                    <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                  </select>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-start-date">Tanggal Berangkat *</label>
+                    <input type="date" id="inv-start-date" class="form-control date-picker-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-end-date">Tanggal Selesai *</label>
+                    <input type="date" id="inv-end-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="auto-schedule-pill">
+                  <i data-lucide="calendar-check-2"></i>
+                  <span>Jadwal Otomatis: <strong id="inv-auto-duration-badge">1 Hari (-)</strong></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="inv-route">Rute Perjalanan (Penjemputan — Tujuan) *</label>
+                  <input type="text" id="inv-route" class="form-control" placeholder="Contoh: Cianjur — Pelabuhan Ratu" required />
+                </div>
+
+                <div class="form-section-title">4. Rincian Biaya &amp; Ketentuan DP</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-rental-fee">Harga Sewa Armada (Rp) *</label>
+                    <input type="number" id="inv-rental-fee" class="form-control mono-input" min="0" step="1000" placeholder="3000000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-extra-fee">Biaya Tambahan / Tol / Parkir (Rp)</label>
+                    <input type="number" id="inv-extra-fee" class="form-control mono-input" min="0" step="1000" placeholder="0" value="0" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inv-dp-percent">Ketentuan Minimal DP (%)</label>
+                    <select id="inv-dp-percent" class="form-control">
+                      <option value="50" selected>50% (Standar Booking Unit)</option>
+                      <option value="30">30% (Down Payment Awal)</option>
+                      <option value="100">100% (Wajib Lunas di Muka)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="inv-notes">Keterangan Paket / Syarat</label>
+                    <input type="text" id="inv-notes" class="form-control" placeholder="Contoh: Termasuk BBM & Driver profesional" />
+                  </div>
+                </div>
+
+                <div class="form-actions wrap-actions">
+                  <button type="submit" id="btn-inv-submit" class="btn-primary btn-lg">
+                    <i data-lucide="check-circle-2"></i>
+                    <span id="btn-inv-submit-label">Simpan Invoice</span>
+                  </button>
+                  <button type="button" id="btn-inv-download-pdf" class="btn-gold-outline btn-lg">
+                    <i data-lucide="file-down"></i>
+                    <span>Unduh PDF Invoice</span>
+                  </button>
+                  <button type="button" id="btn-inv-whatsapp" class="btn-whatsapp btn-lg">
+                    <i data-lucide="send"></i>
+                    <span>Kirim Invoice ke WA</span>
+                  </button>
+                  <button type="button" id="btn-inv-reset" class="btn-secondary btn-lg">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span id="btn-inv-reset-label">Reset</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Live Invoice Document Preview -->
+            <div class="preview-column">
+              <div class="preview-toolbar">
+                <span class="preview-label-badge">
+                  <span class="gold-dot"></span>
+                  PRATINJAU INVOICE RESMI
+                </span>
+                <span id="inv-preview-filename-hint" class="preview-hint" title="Nama file PDF Invoice">INVOICE_VIKENSA-TRANS.pdf</span>
+              </div>
+
+              <div id="live-invoice-paper" class="receipt-paper">
+                <div class="receipt-top-bar"></div>
+                <div class="receipt-header">
+                  <div class="receipt-brand">
+                    <img
+                      src="assets/logo.png"
+                      alt="Vikensa Trans"
+                      class="receipt-logo"
+                      crossorigin="anonymous"
+                      onerror="this.style.display='none';"
+                    />
+                    <div>
+                      <h2 class="receipt-company">VIKENSA TRANS</h2>
+                      <p class="receipt-tagline">Your Journey, Our Priority</p>
+                      <p id="inv-prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental • Cianjur, Jawa Barat</p>
+                    </div>
+                  </div>
+                  <div class="receipt-title-box">
+                    <span class="receipt-doc-type invoice-badge">INVOICE TAGIHAN</span>
+                    <span id="inv-prev-no" class="receipt-doc-no">VKS/INV/2026/12/001</span>
+                    <span id="inv-prev-issue-date" class="receipt-doc-date">Terbit: 04 Desember 2026</span>
+                    <span id="inv-prev-due-date" class="receipt-due-text">Jatuh Tempo: 04 Desember 2026</span>
+                  </div>
+                </div>
+
+                <div class="receipt-divider"></div>
+
+                <div class="receipt-body">
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Ditagihkan Kepada</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-field-val">
+                      <strong id="inv-prev-client-name">Nama Penyewa / Instansi</strong>
+                      <span id="inv-prev-client-phone" class="receipt-sub-val">-</span>
+                    </div>
+                  </div>
+
+                  <!-- Tabel Rincian Item Tagihan -->
+                  <table class="invoice-items-table">
+                    <thead>
+                      <tr>
+                        <th>Deskripsi Layanan Sewa Armada</th>
+                        <th class="text-right">Jumlah (IDR)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <strong id="inv-prev-unit">Toyota Hiace Commuter 14 Seat</strong>
+                          <div class="invoice-item-sub">
+                            <span>Rute: <strong id="inv-prev-route">-</strong></span> •
+                            <span>Jadwal: <strong id="inv-prev-duration">-</strong></span>
+                          </div>
+                          <div id="inv-prev-notes" class="invoice-item-note"></div>
+                        </td>
+                        <td class="text-right" id="inv-prev-rental-fee">Rp 0</td>
+                      </tr>
+                      <tr id="inv-prev-extra-row" style="display: none;">
+                        <td>Biaya Tambahan / Operasional / Tol / Parkir</td>
+                        <td class="text-right" id="inv-prev-extra-fee">Rp 0</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="receipt-summary-grid">
+                  <div class="receipt-payment-box">
+                    <div class="nominal-tag">
+                      <span>TOTAL TAGIHAN SEWA</span>
+                      <strong id="inv-prev-total-amount">Rp 0</strong>
+                    </div>
+                    <div class="nominal-breakdown">
+                      <div>
+                        <span>Minimal DP (<span id="inv-prev-dp-percent">50</span>%):</span>
+                        <strong id="inv-prev-dp-amount">Rp 0</strong>
+                      </div>
+                      <div>
+                        <span>Sisa Pelunasan:</span>
+                        <strong id="inv-prev-remaining-amount">Rp 0</strong>
+                      </div>
+                    </div>
+                    <div class="invoice-bank-box">
+                      <strong>Instruksi Pembayaran Transfer:</strong>
+                      <span id="inv-prev-bank-info">Transfer Resmi: BCA 1234567890 a.n. Vikensa Trans</span>
+                    </div>
+                  </div>
+
+                  <div class="receipt-sign-area">
+                    <div id="inv-prev-stamp" class="receipt-stamp pending">BELUM DIBAYAR</div>
+                    <p id="inv-prev-city-date" class="sign-date">Cianjur, 04 Desember 2026</p>
+                    <p class="sign-role">Hormat Kami,</p>
+                    <div class="sign-space"></div>
+                    <p id="inv-prev-signer-name" class="sign-name">Admin Operasional</p>
+                    <p class="sign-company">Vikensa Trans Management</p>
+                  </div>
+                </div>
+
+                <div class="receipt-footer-bar">
+                  <span>Harap melakukan konfirmasi bukti transfer kepada Admin Vikensa Trans untuk penerbitan Kwitansi Resmi.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: RIWAYAT INVOICE ==================== -->
+        <section id="view-invoice-history" class="view-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Arsip &amp; Riwayat Invoice (Faktur Tagihan)</h2>
+                <p class="panel-subtitle">Kelola tagihan sewa unit, kirim PDF ke WA, atau konversi langsung menjadi Kwitansi saat dibayar</p>
+              </div>
+              <div class="action-bar-buttons">
+                <button type="button" id="btn-inv-export-csv" class="btn-secondary">
+                  <i data-lucide="file-spreadsheet"></i>
+                  <span>Ekspor CSV Invoice</span>
+                </button>
+                <button type="button" class="btn-primary" data-route-trigger="create-invoice">
+                  <i data-lucide="plus"></i>
+                  <span>Buat Invoice</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-toolbar">
+              <div class="search-input-wrap">
+                <i data-lucide="search"></i>
+                <input type="text" id="inv-search-input" class="form-control" placeholder="Cari nomor invoice, nama penyewa, armada, atau rute..." />
+              </div>
+              <div class="filter-select-wrap">
+                <select id="inv-status-filter" class="form-control">
+                  <option value="all">Semua Status Tagihan</option>
+                  <option value="unpaid">Belum Dibayar</option>
+                  <option value="dp_paid">DP Sudah Masuk</option>
+                  <option value="paid">Lunas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No. Invoice</th>
+                    <th>Penyewa</th>
+                    <th>Unit Armada &amp; Rute</th>
+                    <th>Jatuh Tempo</th>
+                    <th class="text-right">Total Tagihan</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="invoice-table-tbody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: BUAT KWITANSI ==================== -->
+        <section id="view-create-receipt" class="view-section">
+          <div class="creator-layout">
+            <!-- Form Input Card -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 id="creator-form-title" class="panel-title">Formulir Penerbitan Kwitansi</h2>
+                  <p class="panel-subtitle">Bukti sah penerimaan uang masuk (DP maupun Pelunasan)</p>
+                </div>
+              </div>
+
+              <!-- Banner Mode Edit -->
+              <div id="edit-mode-banner" class="edit-mode-banner" style="display: none;">
+                <div class="edit-mode-info">
+                  <i data-lucide="pencil-line"></i>
+                  <span>Mode Edit Aktif: <strong id="edit-mode-code">-</strong></span>
+                </div>
+                <button type="button" id="btn-cancel-edit" class="btn-link-cancel">Batal Edit</button>
+              </div>
+
+              <form id="receipt-form" class="receipt-form">
+                <input type="hidden" id="inp-edit-id" value="" />
+
+                <div class="form-section-title">1. Informasi Dokumen</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inp-receipt-no">Nomor Kwitansi</label>
+                    <input type="text" id="inp-receipt-no" class="form-control mono-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inp-date">Tanggal Terbit Kwitansi</label>
+                    <input type="date" id="inp-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="form-section-title">2. Data Penyewa / Pelanggan</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inp-client-name">Nama Penyewa / Instansi *</label>
+                    <input type="text" id="inp-client-name" class="form-control" placeholder="Contoh: PT Maju Jaya / Bpk. Ahmad" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inp-client-phone">No. WhatsApp / Telepon *</label>
+                    <input type="tel" id="inp-client-phone" class="form-control" placeholder="Contoh: 0812-3456-7890" required />
+                  </div>
+                </div>
+
+                <div class="form-section-title">3. Detail Sewa Unit &amp; Jadwal Keberangkatan</div>
+                <div class="form-group">
+                  <label for="inp-unit">Pilihan Unit Armada *</label>
+                  <select id="inp-unit" class="form-control" required>
+                    <option value="Toyota Hiace Commuter 14 Seat">Toyota Hiace Commuter 14 Seat</option>
+                    <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                    <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                  </select>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inp-start-date">Tanggal Berangkat *</label>
+                    <input type="date" id="inp-start-date" class="form-control date-picker-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inp-end-date">Tanggal Selesai *</label>
+                    <input type="date" id="inp-end-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="auto-schedule-pill">
+                  <i data-lucide="calendar-check-2"></i>
+                  <span>Jadwal Otomatis: <strong id="auto-duration-badge">1 Hari (-)</strong></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="inp-route">Rute Perjalanan (Penjemputan — Tujuan) *</label>
+                  <input type="text" id="inp-route" class="form-control" placeholder="Contoh: Cianjur — Pelabuhan Ratu" required />
+                </div>
+
+                <div class="form-section-title">4. Rincian Pembayaran (Deteksi DP / Lunas Otomatis)</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inp-total-amount">Total Biaya Sewa (Rp) *</label>
+                    <input type="number" id="inp-total-amount" class="form-control mono-input" min="0" step="1000" placeholder="3000000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="inp-paid-amount">Nominal Dibayarkan Sekarang (Rp) *</label>
+                    <input type="number" id="inp-paid-amount" class="form-control mono-input" min="0" step="1000" placeholder="1500000" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="inp-status">Status Pembayaran (Otomatis)</label>
+                    <select id="inp-status" class="form-control">
+                      <option value="paid">Lunas (Paid)</option>
+                      <option value="dp">Down Payment (DP)</option>
+                      <option value="pending">Menunggu Pelunasan</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="inp-payment-method">Metode Pembayaran</label>
+                    <select id="inp-payment-method" class="form-control">
+                      <option value="Transfer Bank">Transfer Bank</option>
+                      <option value="Tunai / Cash">Tunai / Cash</option>
+                      <option value="QRIS">QRIS</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="inp-notes">Catatan Tambahan (Opsional)</label>
+                  <input type="text" id="inp-notes" class="form-control" placeholder="Contoh: Sudah termasuk BBM & Driver, belum termasuk tol & parkir" />
+                </div>
+
+                <div class="form-actions wrap-actions">
+                  <button type="submit" id="btn-submit-receipt" class="btn-primary btn-lg">
+                    <i data-lucide="check-circle-2"></i>
+                    <span id="btn-submit-label">Simpan Kwitansi</span>
+                  </button>
+                  <button type="button" id="btn-download-pdf-direct" class="btn-gold-outline btn-lg">
+                    <i data-lucide="file-down"></i>
+                    <span>Unduh PDF</span>
+                  </button>
+                  <button type="button" id="btn-whatsapp-direct" class="btn-whatsapp btn-lg">
+                    <i data-lucide="send"></i>
+                    <span>Kirim PDF ke WA</span>
+                  </button>
+                  <button type="button" id="btn-reset-form" class="btn-secondary btn-lg">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span id="btn-reset-label">Reset</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Live Receipt Document Preview -->
+            <div class="preview-column">
+              <div class="preview-toolbar">
+                <span class="preview-label-badge">
+                  <span class="gold-dot"></span>
+                  PRATINJAU KWITANSI RESMI
+                </span>
+                <span id="preview-filename-hint" class="preview-hint" title="Nama file PDF saat diunduh">KWITANSI_VIKENSA-TRANS.pdf</span>
+              </div>
+
+              <div id="live-receipt-paper" class="receipt-paper">
+                <div class="receipt-top-bar"></div>
+                <div class="receipt-header">
+                  <div class="receipt-brand">
+                    <img
+                      src="assets/logo.png"
+                      alt="Vikensa Trans"
+                      class="receipt-logo"
+                      crossorigin="anonymous"
+                      onerror="this.style.display='none';"
+                    />
+                    <div>
+                      <h2 class="receipt-company">VIKENSA TRANS</h2>
+                      <p class="receipt-tagline">Your Journey, Our Priority</p>
+                      <p id="prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental • Cianjur, Jawa Barat</p>
+                    </div>
+                  </div>
+                  <div class="receipt-title-box">
+                    <span class="receipt-doc-type">KWITANSI PEMBAYARAN</span>
+                    <span id="prev-receipt-no" class="receipt-doc-no">VKS/KWT/2026/12/001</span>
+                    <span id="prev-date" class="receipt-doc-date">04 Desember 2026</span>
+                  </div>
+                </div>
+
+                <div class="receipt-divider"></div>
+
+                <div class="receipt-body">
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Telah Terima Dari</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-field-val">
+                      <strong id="prev-client-name">Nama Penyewa / Instansi</strong>
+                      <span id="prev-client-phone" class="receipt-sub-val">-</span>
+                    </div>
+                  </div>
+
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Uang Sejumlah</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-terbilang-box">
+                      <em id="prev-terbilang">Nol Rupiah</em>
+                    </div>
+                  </div>
+
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Untuk Pembayaran</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-field-val">
+                      <strong id="prev-unit">Toyota Hiace Commuter 14 Seat</strong>
+                      <div class="receipt-detail-list">
+                        <span><strong>Rute:</strong> <span id="prev-route">-</span></span>
+                        <span><strong>Jadwal:</strong> <span id="prev-duration">-</span></span>
+                        <span><strong>Metode:</strong> <span id="prev-method">Transfer Bank</span></span>
+                      </div>
+                      <p id="prev-notes" class="receipt-notes-text"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="receipt-summary-grid">
+                  <div class="receipt-payment-box">
+                    <div class="nominal-tag">
+                      <span>NOMINAL DITERIMA</span>
+                      <strong id="prev-paid-amount">Rp 0</strong>
+                    </div>
+                    <div class="nominal-breakdown">
+                      <div>
+                        <span>Total Tagihan:</span>
+                        <strong id="prev-total-amount">Rp 0</strong>
+                      </div>
+                      <div>
+                        <span>Sisa Tagihan:</span>
+                        <strong id="prev-remaining-amount">Rp 0</strong>
+                      </div>
+                    </div>
+                    <div id="prev-bank-info" class="receipt-bank-note">
+                      Transfer Resmi: BCA 1234567890 a.n. Vikensa Trans
+                    </div>
+                  </div>
+
+                  <div class="receipt-sign-area">
+                    <div id="prev-stamp" class="receipt-stamp pending">BELUM LUNAS</div>
+                    <p id="prev-city-date" class="sign-date">Cianjur, 04 Desember 2026</p>
+                    <p class="sign-role">Hormat Kami,</p>
+                    <div class="sign-space"></div>
+                    <p id="prev-signer-name" class="sign-name">Admin Operasional</p>
+                    <p class="sign-company">Vikensa Trans Management</p>
+                  </div>
+                </div>
+
+                <div class="receipt-footer-bar">
+                  <span>Dokumen ini sah dan diterbitkan secara digital oleh Sistem Administrasi Vikensa Trans.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: RIWAYAT KWITANSI ==================== -->
+        <section id="view-history" class="view-section">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Arsip &amp; Riwayat Kwitansi</h2>
+                <p class="panel-subtitle">Kelola seluruh dokumen kwitansi, edit transaksi, unduh PDF &amp; kirim ke WhatsApp</p>
+              </div>
+              <div class="action-bar-buttons">
+                <button type="button" id="btn-history-export-csv" class="btn-secondary">
+                  <i data-lucide="file-spreadsheet"></i>
+                  <span>Ekspor CSV</span>
+                </button>
+                <button type="button" class="btn-primary" data-route-trigger="create-receipt">
+                  <i data-lucide="plus"></i>
+                  <span>Buat Kwitansi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-toolbar">
+              <div class="search-input-wrap">
+                <i data-lucide="search"></i>
+                <input type="text" id="history-search-input" class="form-control" placeholder="Cari nomor kwitansi, nama penyewa, armada, atau rute..." />
+              </div>
+              <div class="filter-select-wrap">
+                <select id="history-status-filter" class="form-control">
+                  <option value="all">Semua Status Pembayaran</option>
+                  <option value="paid">Lunas</option>
+                  <option value="dp">Down Payment (DP)</option>
+                  <option value="pending">Menunggu Pelunasan</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No. Kwitansi</th>
+                    <th>Penyewa</th>
+                    <th>Unit Armada &amp; Rute</th>
+                    <th>Tanggal</th>
+                    <th class="text-right">Nominal Masuk</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-tbody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 6: PERAWATAN ARMADA ==================== -->
+        <section id="view-maintenance" class="view-section">
+          <!-- Kartu Status & Pengingat Pajak / KIR / KM per Armada -->
+          <div id="fleet-reminder-grid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+            <!-- Populated via JS -->
+          </div>
+
+          <div class="settings-grid">
+            <!-- Form Catat Servis Rutin -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Catat Servis &amp; Ganti Oli</h2>
+                  <p class="panel-subtitle">Log perawatan rutin &amp; target kilometer servis berikutnya</p>
+                </div>
+              </div>
+
+              <form id="maintenance-form" class="receipt-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="maint-unit">Unit Armada *</label>
+                    <select id="maint-unit" class="form-control" required>
+                      <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                      <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                      <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                      <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="maint-date">Tanggal Servis *</label>
+                    <input type="date" id="maint-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="maint-type">Jenis Perawatan / Item Servis *</label>
+                  <input type="text" id="maint-type" class="form-control" placeholder="Contoh: Ganti Oli Mesin + Filter Oli + Cek Rem" required />
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="maint-current-km">KM Saat Servis *</label>
+                    <input type="number" id="maint-current-km" class="form-control mono-input" min="0" step="1" placeholder="85000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="maint-next-km">Target KM Servis Berikutnya *</label>
+                    <input type="number" id="maint-next-km" class="form-control mono-input" min="0" step="1" placeholder="90000" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="maint-cost">Biaya Servis (Rp)</label>
+                    <input type="number" id="maint-cost" class="form-control mono-input" min="0" step="1000" placeholder="750000" value="0" />
+                  </div>
+                  <div class="form-group">
+                    <label for="maint-notes">Bengkel / Catatan</label>
+                    <input type="text" id="maint-notes" class="form-control" placeholder="Contoh: Bengkel Resmi / Odo aman" />
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary">
+                    <i data-lucide="plus-circle"></i>
+                    <span>Simpan Catatan Servis</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Form Pengingat Pajak STNK & KIR per Unit -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Atur Pengingat Pajak STNK &amp; KIR</h2>
+                  <p class="panel-subtitle">Pantau jatuh tempo surat kendaraan &amp; uji KIR berkala</p>
+                </div>
+              </div>
+
+              <form id="compliance-form" class="receipt-form">
+                <div class="form-group">
+                  <label for="comp-unit">Pilih Unit Armada *</label>
+                  <select id="comp-unit" class="form-control" required>
+                      <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                      <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                      <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                      <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="comp-plate">Nomor Polisi (
+                    Plat Nomor)</label>
+                  <input type="text" id="comp-plate" class="form-control mono-input" placeholder="Contoh: F 7123 XX" />
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="comp-tax-date">Jatuh Tempo Pajak STNK</label>
+                    <input type="date" id="comp-tax-date" class="form-control date-picker-input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="comp-kir-date">Jatuh Tempo Uji KIR (Jika Wajib)</label>
+                    <input type="date" id="comp-kir-date" class="form-control date-picker-input" />
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn-gold-outline">
+                    <i data-lucide="bell-ring"></i>
+                    <span>Simpan Jadwal Pajak &amp; KIR</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Tabel Riwayat Servis Armada -->
+          <div class="panel-card" style="margin-top: 20px;">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Riwayat Perawatan &amp; Servis Armada</h2>
+                <p class="panel-subtitle">Catatan seluruh servis berkala tiap unit armada Vikensa Trans</p>
+              </div>
+              <div class="filter-select-wrap">
+                <select id="maint-filter-unit" class="form-control">
+                  <option value="all">Semua Unit Armada</option>
+                  <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (Unit 1)</option>
+                  <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (Unit 2)</option>
+                  <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                  <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Unit Armada</th>
+                    <th>Jenis Servis</th>
+                    <th>KM Servis</th>
+                    <th>Target KM Berikutnya</th>
+                    <th class="text-right">Biaya</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="maintenance-table-tbody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 7: PENGATURAN ==================== -->
+        <section id="view-settings" class="view-section">
+          <div class="settings-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Identitas Perusahaan &amp; Format Nomor</h2>
+                  <p class="panel-subtitle">Pengaturan ini otomatis diterapkan pada setiap Invoice &amp; Kwitansi</p>
+                </div>
+              </div>
+
+              <form id="settings-form" class="receipt-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="set-prefix">Prefix Nomor Kwitansi</label>
+                    <input type="text" id="set-prefix" class="form-control mono-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-inv-prefix">Prefix Nomor Invoice</label>
+                    <input type="text" id="set-inv-prefix" class="form-control mono-input" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="set-city">Kota Penerbitan</label>
+                    <input type="text" id="set-city" class="form-control" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="set-signer">Nama Penandatangan (Admin / Finance)</label>
+                    <input type="text" id="set-signer" class="form-control" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="set-contact">Sub-judul / Alamat Kop Dokumen</label>
+                  <input type="text" id="set-contact" class="form-control" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="set-bank">Informasi Rekening Resmi</label>
+                  <input type="text" id="set-bank" class="form-control" required />
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>Simpan Pengaturan</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Cadangan &amp; Pemulihan Data</h2>
+                  <p class="panel-subtitle">Amankan arsip transaksi atau pindahkan data antar perangkat</p>
+                </div>
+              </div>
+              <div class="receipt-form">
+                <p class="settings-desc">
+                  Seluruh data Invoice, Kwitansi &amp; Catatan Servis disimpan secara lokal pada browser perangkat Anda. Unduh file cadangan JSON secara berkala untuk mengamankan arsip.
+                </p>
+
+                <div class="backup-actions-stack">
+                  <button type="button" id="btn-backup-json" class="btn-primary">
+                    <i data-lucide="download"></i>
+                    <span>Unduh Backup Data (.JSON)</span>
+                  </button>
+
+                  <label for="inp-restore-json" class="btn-secondary file-upload-btn">
+                    <i data-lucide="upload"></i>
+                    <span>Pulihkan Data dari File (.JSON)</span>
+                    <input type="file" id="inp-restore-json" accept=".json" hidden />
+                  </label>
+
+                  <div class="sidebar-divider light-divider"></div>
+
+                  <button type="button" id="btn-reset-demo-data" class="btn-secondary">
+                    <i data-lucide="trash-2"></i>
+                    <span>Kosongkan Semua Riwayat Transaksi</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PRATINJAU DOKUMEN (INVOICE / KWITANSI) ==================== -->
+  <div id="receipt-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title" class="panel-title">Detail &amp; Cetak Dokumen</h3>
+          <p id="modal-receipt-subtitle" class="panel-subtitle">Pratinjau dokumen resmi</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" id="btn-modal-whatsapp" class="btn-whatsapp">
+            <i data-lucide="send"></i>
+            <span>Kirim PDF ke WA</span>
+          </button>
+          <button type="button" id="btn-modal-download-pdf" class="btn-gold-outline">
+            <i data-lucide="file-down"></i>
+            <span>Unduh PDF</span>
+          </button>
+          <button type="button" id="btn-modal-print" class="btn-primary">
+            <i data-lucide="printer"></i>
+            <span>Print</span>
+          </button>
+          <button type="button" id="btn-modal-close" class="icon-btn" aria-label="Tutup Modal">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+      <div id="modal-receipt-body" class="modal-body">
+        <!-- Konten dokumen dimasukkan ke sini -->
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA KHUSUS CETAK / PRINT -->
+  <div id="print-mount" class="print-only"></div>
+
+  <!-- Application Logic -->
+  <script src="js/app.js"></script>
+</body>
+</html>
