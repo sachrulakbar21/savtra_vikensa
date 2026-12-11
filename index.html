@@ -137,6 +137,12 @@
               <span id="sidebar-maint-count" class="nav-count">0</span>
             </button>
           </li>
+          <li>
+            <button type="button" class="nav-item" data-route="schedules">
+              <i data-lucide="calendar-plus"></i>
+              <span>Jadwal Booking</span>
+            </button>
+          </li>
         </ul>
 
         <span class="nav-section-label" style="margin-top: 10px;">SISTEM</span>
@@ -313,6 +319,19 @@
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <!-- Kalender Jadwal Booking di Dashboard -->
+          <div class="dashboard-booking-card">
+            <div class="booking-card-header">
+              <div>
+                <h3>Kalender Jadwal Booking</h3>
+                <p>Tanggal berlingkaran menandakan sudah ada jadwal booking armada</p>
+              </div>
+              <span class="js-calendar-month booking-month-label"></span>
+            </div>
+
+            <div class="js-schedule-calendar calendar-dates-grid"></div>
           </div>
         </section>
 
@@ -1012,16 +1031,15 @@
                 <div class="form-group">
                   <label for="comp-unit">Pilih Unit Armada *</label>
                   <select id="comp-unit" class="form-control" required>
-                      <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
-                      <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
-                      <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
-                      <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                    <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                    <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
                   </select>
                 </div>
 
                 <div class="form-group">
-                  <label for="comp-plate">Nomor Polisi (
-                    Plat Nomor)</label>
+                  <label for="comp-plate">Nomor Polisi (Plat Nomor)</label>
                   <input type="text" id="comp-plate" class="form-control mono-input" placeholder="Contoh: F 7123 XX" />
                 </div>
 
@@ -1082,6 +1100,119 @@
                 </tbody>
               </table>
             </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW: JADWAL BOOKING ==================== -->
+        <section id="view-schedules" class="view-section" aria-labelledby="page-title">
+          <div class="dashboard-booking-card">
+            <div class="booking-card-header">
+              <div>
+                <h3>Input Jadwal Booking Armada</h3>
+                <p>Tanggal yang disimpan akan otomatis dilingkari &amp; ditampilkan pada kalender di Dashboard</p>
+              </div>
+            </div>
+
+            <form id="bookingScheduleForm" class="schedule-input-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bookingCustomerInput">Nama Pelanggan *</label>
+                  <input
+                    type="text"
+                    id="bookingCustomerInput"
+                    name="customer_name"
+                    class="form-control"
+                    placeholder="Contoh: Budi Santoso / PT Maju Jaya"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="bookingDriverInput">Driver <span style="font-weight:400; color:#64748B;">(Opsional)</span></label>
+                  <input
+                    type="text"
+                    id="bookingDriverInput"
+                    name="driver_name"
+                    class="form-control"
+                    placeholder="Boleh dikosongkan jika belum ditentukan"
+                  />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bookingPickupInput">Jemput *</label>
+                  <input
+                    type="text"
+                    id="bookingPickupInput"
+                    name="pickup"
+                    class="form-control"
+                    placeholder="Contoh: Cianjur Kota / Stasiun Bandung"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="bookingDestinationInput">Tujuan *</label>
+                  <input
+                    type="text"
+                    id="bookingDestinationInput"
+                    name="destination"
+                    class="form-control"
+                    placeholder="Contoh: Bandara Soekarno-Hatta / Lembang"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Armada (Bisa pilih lebih dari 1) *</label>
+                <div id="bookingUnitList" class="multi-unit-box" role="group" aria-label="Pilihan Unit Armada">
+                  <label class="multi-unit-item">
+                    <input type="checkbox" name="fleet_units" value="Toyota Hiace Commuter 14 Seat (V001)" />
+                    <span>Toyota Hiace Commuter 14 Seat (V001)</span>
+                  </label>
+                  <label class="multi-unit-item">
+                    <input type="checkbox" name="fleet_units" value="Toyota Hiace Commuter 14 Seat (V002)" />
+                    <span>Toyota Hiace Commuter 14 Seat (V002)</span>
+                  </label>
+                  <label class="multi-unit-item">
+                    <input type="checkbox" name="fleet_units" value="Wuling Confero 7 Seat" />
+                    <span>Wuling Confero 7 Seat</span>
+                  </label>
+                  <label class="multi-unit-item">
+                    <input type="checkbox" name="fleet_units" value="Suzuki Ertiga 7 Seat" />
+                    <span>Suzuki Ertiga 7 Seat</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="bookingStartDateInput">Dari Tanggal *</label>
+                  <input
+                    type="date"
+                    id="bookingStartDateInput"
+                    name="start_date"
+                    class="form-control date-picker-input"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="bookingEndDateInput">Sampai Tanggal *</label>
+                  <input
+                    type="date"
+                    id="bookingEndDateInput"
+                    name="end_date"
+                    class="form-control date-picker-input"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">Simpan Jadwal Booking</button>
+            </form>
           </div>
         </section>
 

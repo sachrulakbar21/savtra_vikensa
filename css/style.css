@@ -963,6 +963,500 @@ button {
 .status-badge.pending::before,
 .status-badge.unpaid::before { background-color: #64748B; }
 
+/* ==================== KALENDER JADWAL BOOKING & FORM ==================== */
+.dashboard-booking-card {
+  margin-top: 20px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
+  background-color: var(--white);
+  box-shadow: var(--shadow-xs);
+}
+
+.booking-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.booking-card-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.booking-card-header p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
+.booking-month-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--navy-900);
+  background-color: var(--gold-100);
+  border: 1px solid var(--gold-200);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+/* Grid Kotak Klasik Mulai Senin - Minggu */
+.schedule-calendar-wrapper {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--white);
+}
+
+.schedule-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background-color: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.schedule-weekdays span {
+  padding: 9px 6px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  border-right: 1px solid var(--gray-200);
+}
+
+.schedule-weekdays span:last-child {
+  border-right: none;
+}
+
+.calendar-dates-grid,
+.js-schedule-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 0;
+  width: 100%;
+}
+
+.cal-date-empty {
+  min-height: 78px;
+  background-color: var(--gray-50);
+  border-right: 1px solid var(--gray-200);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.cal-date-empty:nth-child(7n) {
+  border-right: none;
+}
+
+.cal-date-btn {
+  position: relative;
+  min-height: 78px;
+  width: 100%;
+  aspect-ratio: auto;
+  min-width: 0;
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid var(--gray-200);
+  border-bottom: 1px solid var(--gray-200);
+  background-color: var(--white);
+  color: var(--navy-900);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color var(--transition);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-date-btn:nth-child(7n) {
+  border-right: none;
+}
+
+.cal-date-btn:hover {
+  background-color: var(--gray-50);
+}
+
+/* Penanda pada tanggal yang sudah ada jadwal booking */
+.cal-date-btn.has-schedule .cal-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--gold-500);
+  background-color: var(--gold-100);
+  color: var(--navy-900);
+  font-weight: 700;
+  margin-top: -2px;
+  margin-left: -3px;
+}
+
+/* Tanggal yang sedang dipilih/diklik */
+.cal-date-btn.is-active {
+  background-color: var(--gray-100);
+}
+
+.cal-date-btn.is-active:not(.has-schedule) .cal-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--navy-900);
+  color: var(--white);
+  font-weight: 700;
+  margin-top: -2px;
+  margin-left: -3px;
+}
+
+.cal-date-btn.has-schedule.is-active .cal-day-num {
+  background-color: var(--gold-500);
+  border-color: var(--gold-600);
+  color: var(--navy-900);
+}
+
+/* Isi jadwal yang tampil di dalam kotak tanggal */
+.cal-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cal-event-chip {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--gold-100);
+  border-left: 2.5px solid var(--gold-500);
+  color: var(--navy-900);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-date-btn.is-active .cal-event-chip {
+  background-color: var(--white);
+  border-left-color: var(--navy-900);
+}
+
+.cal-event-more {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--gray-500);
+  padding-left: 2px;
+}
+
+/* Ringkasan detail jadwal untuk tanggal yang diklik */
+.selected-schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gray-200);
+  font-size: 0.82rem;
+  color: var(--navy-900);
+}
+
+.selected-schedule-header span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--gold-100);
+  color: var(--gold-600);
+}
+
+.selected-schedule-items {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--gray-700);
+}
+
+.schedule-detail-sub {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: var(--gray-500);
+}
+
+.selected-schedule-empty {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gray-200);
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
+/* Pop Up Detail Jadwal Saat Tanggal Diklik */
+.booking-popup-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(7, 17, 32, 0.62);
+  backdrop-filter: blur(2px);
+  z-index: 950;
+  padding: 20px;
+  align-items: center;
+  justify-content: center;
+}
+
+.booking-popup-backdrop.active {
+  display: flex;
+  animation: fadeIn 0.18s ease;
+}
+
+.booking-popup-card {
+  width: 100%;
+  max-width: 520px;
+  background-color: var(--white);
+  border: 1px solid var(--gray-200);
+  border-top: 4px solid var(--gold-500);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.booking-popup-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.booking-popup-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-600);
+  background-color: var(--gold-100);
+  border: 1px solid var(--gold-200);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+.booking-popup-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin: 0;
+}
+
+.booking-popup-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  background-color: var(--white);
+  color: var(--gray-700);
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+
+.booking-popup-close:hover {
+  background-color: var(--gray-100);
+  color: var(--navy-900);
+  border-color: var(--gray-300);
+}
+
+.booking-popup-body {
+  padding: 18px 20px;
+  max-height: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.booking-popup-item {
+  border: 1px solid var(--gray-200);
+  border-left: 3px solid var(--navy-900);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background-color: var(--gray-50);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-popup-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.booking-popup-customer {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.booking-popup-fleet-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--navy-900);
+  background-color: var(--gold-100);
+  border: 1px solid var(--gold-200);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.booking-popup-meta {
+  font-size: 0.8rem;
+  color: var(--gray-700);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.booking-popup-empty {
+  text-align: center;
+  padding: 22px 12px;
+  color: var(--gray-500);
+  font-size: 0.85rem;
+}
+
+.booking-popup-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--gray-200);
+  background-color: var(--gray-50);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Form Input Jadwal Booking */
+.schedule-input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.schedule-input-form .form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.schedule-input-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.schedule-input-form label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.schedule-input-form input[type="date"],
+.schedule-input-form input[type="text"],
+.schedule-input-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-family: inherit;
+  color: var(--gray-900);
+  background-color: var(--white);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.schedule-input-form input:focus,
+.schedule-input-form select:focus {
+  outline: none;
+  border-color: var(--navy-900);
+  box-shadow: 0 0 0 3px rgba(11, 25, 44, 0.08);
+}
+
+.multi-unit-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+}
+
+.multi-unit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--gray-900);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.multi-unit-item:hover {
+  background-color: var(--gray-50);
+}
+
+.multi-unit-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--navy-900);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.schedule-input-form button[type="submit"] {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
 /* ==================== CREATOR SPLIT LAYOUT & FORMS ==================== */
 .creator-layout {
   display: grid;
@@ -1590,7 +2084,7 @@ button {
   .topbar {
     padding: 0 18px;
   }
-  .date-pill,
+  .topbar .date-pill,
   .topbar-divider,
   .user-info {
     display: none;
@@ -1607,8 +2101,30 @@ button {
 @media (max-width: 600px) {
   .kpi-grid,
   .form-grid-2,
+  .schedule-input-form .form-grid-2,
+  .multi-unit-box,
   .receipt-summary-grid {
     grid-template-columns: 1fr;
+  }
+  .schedule-input-form button[type="submit"] {
+    width: 100%;
+    justify-content: center;
+  }
+  .cal-date-empty,
+  .cal-date-btn {
+    min-height: 54px;
+    padding: 5px 6px;
+    font-size: 0.78rem;
+  }
+  .cal-date-btn.has-schedule .cal-day-num,
+  .cal-date-btn.is-active .cal-day-num {
+    min-width: 24px;
+    height: 24px;
+    font-size: 0.74rem;
+  }
+  .cal-event-chip {
+    font-size: 0.64rem;
+    padding: 1.5px 4px;
   }
   .receipt-header {
     flex-direction: column;
@@ -1622,6 +2138,12 @@ button {
   }
   .receipt-field-sep {
     display: none;
+  }
+  .booking-popup-footer {
+    flex-direction: column-reverse;
+  }
+  .booking-popup-footer button {
+    width: 100%;
   }
 }
 
@@ -1681,4 +2203,20 @@ button {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+}
+
+.booking-popup-delete-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #ef4444;
+  background: transparent;
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.booking-popup-delete-btn:hover {
+  background: #ef4444;
+  color: #ffffff;
 }

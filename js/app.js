@@ -61,6 +61,10 @@ const ROUTE_META = {
     title: 'Perawatan Armada',
     subtitle: 'Catat servis berkala, target kilometer berikutnya & pengingat pajak/KIR'
   },
+  schedules: {
+    title: 'Jadwal Booking',
+    subtitle: 'Input tanggal & jadwal booking armada agar tampil di kalender Dashboard'
+  },
   settings: {
     title: 'Pengaturan',
     subtitle: 'Konfigurasi identitas perusahaan, backup data & format penomoran'
@@ -262,7 +266,7 @@ function formatNumberID(num) {
 
 function parseISODate(isoStr) {
   if (!isoStr) return null;
-  const parts = isoStr.split('-');
+  const parts = String(isoStr).slice(0, 10).split('-');
   if (parts.length !== 3) return null;
   return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 }
@@ -314,10 +318,10 @@ function buildAutoScheduleText(startISO, endISO) {
 
   if (diffDays === 1) return `1 Hari (${startDay} ${startMonth} ${startYear})`;
   if (startYear === endYear && start.getMonth() === effectiveEnd.getMonth()) {
-    return `${diffDays} Hari (${startDay} - ${endDay} ${endMonth} ${endYear})`;
+    return `${diffDays} Hari (${startDay} - ${endDay} ${endMonth} ${startYear})`;
   }
   if (startYear === endYear) {
-    return `${diffDays} Hari (${startDay} ${startMonth} - ${endDay} ${endMonth} ${endYear})`;
+    return `${diffDays} Hari (${startDay} ${startMonth} - ${endDay} ${endMonth} ${startYear})`;
   }
   return `${diffDays} Hari (${startDay} ${startMonth} ${startYear} - ${endDay} ${endMonth} ${endYear})`;
 }
@@ -506,9 +510,8 @@ async function generateDocumentPdfFile(docType, item) {
       targetEl ? targetEl.offsetHeight : 0
     );
 
-    // Hitung ukuran kertas dalam 'pt' (1px = 0.75pt) agar persis 1:1 dengan elemen
     const pdfW = safeWidthPx * 0.75;
-    const pdfH = (safeHeightPx + 12) * 0.75; // tambah sedikit ruang aman di bawah
+    const pdfH = (safeHeightPx + 12) * 0.75;
 
     const worker = window.html2pdf()
       .set({
@@ -548,6 +551,7 @@ async function generateDocumentPdfFile(docType, item) {
     window.scrollTo(currentScrollX, currentScrollY);
   }
 }
+
 async function downloadDocumentAsPDF(docType, item) {
   try {
     showToast(`Menyiapkan PDF ${docType === 'invoice' ? 'Invoice' : 'Kwitansi'} resmi...`);
@@ -1079,13 +1083,13 @@ function renderFleetReminders() {
         </div>
         <p class="kpi-foot">${kmInfo}</p>
         <button
-           type="button"
-            class="btn-delete-comp"
-            data-unit="${unitName}"
-            style="margin-top: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px;"
-    >
-  Hapus Data
-</button>
+          type="button"
+          class="btn-delete-comp"
+          data-unit="${unitName}"
+          style="margin-top: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px;"
+        >
+          Hapus Data
+        </button>
       </article>
     `;
   }).join('');
@@ -1145,7 +1149,6 @@ window.openEditMaintenanceLog = function (logId) {
 
   editingMaintenanceId = log.id;
 
-  // Sesuaikan ID elemen berikut dengan ID input di form servis HTML kamu
   const fieldMap = [
     ['maint-date', log.date || ''],
     ['maint-unit', log.unit || ''],
@@ -1340,6 +1343,7 @@ function initMaintenanceController() {
     refreshAllViews();
     showToast(`Pengingat Pajak & KIR untuk ${unit} tersimpan.`);
   });
+
   document.getElementById('maint-filter-unit')?.addEventListener('change', renderMaintenanceTable);
 }
 
@@ -1951,7 +1955,7 @@ function buildInvoiceHTML(item) {
       <div class="receipt-top-bar"></div>
       <div class="receipt-header">
         <div class="receipt-brand">
-          <img src="assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <img src="./assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" />
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
@@ -2357,6 +2361,8 @@ function navigateToRoute(routeKey) {
   if (pageTitleEl) pageTitleEl.textContent = ROUTE_META[routeKey].title;
   if (pageSubtitleEl) pageSubtitleEl.textContent = ROUTE_META[routeKey].subtitle;
 
+  if (routeKey === 'dashboard') renderAllCalendars();
+  if (routeKey === 'schedules') syncScheduleDateInputs(activeBookingDate);
   if (routeKey === 'create-receipt') syncLivePreview();
   if (routeKey === 'create-invoice') syncInvoiceLivePreview();
   if (routeKey === 'maintenance') {
@@ -2404,6 +2410,7 @@ function initNavigation() {
     if (e.key === 'Escape') {
       closeSidebar();
       document.getElementById('receipt-modal')?.classList.remove('active');
+      closeBookingDetailPopup();
     }
   });
 }
@@ -2415,6 +2422,7 @@ function refreshAllViews() {
   renderHistoryTable();
   renderFleetReminders();
   renderMaintenanceTable();
+  renderAllCalendars();
 }
 
 async function deleteCompliance(unit) {
@@ -2447,9 +2455,664 @@ document.getElementById('fleet-reminder-grid')?.addEventListener('click', (event
   deleteCompliance(unit);
 });
 
+// ============================================================================
+// 13. KALENDER BOOKING REALTIME, POP UP DETAIL + DELETE & FORM INPUT JADWAL
+// ============================================================================
+let scheduledDatesSet = new Set();
+let schedulesByDateMap = new Map();
+let activeBookingDate = getLocalDateString(new Date());
+let scheduleChannelSubscribed = false;
+
+function getLocalDateString(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function escapeHTMLText(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function syncScheduleDateInputs(dateStr) {
+  const startInput = document.getElementById('bookingStartDateInput');
+  const endInput = document.getElementById('bookingEndDateInput');
+  if (startInput && !startInput.value) {
+    startInput.value = dateStr;
+  }
+  if (endInput) {
+    endInput.min = startInput?.value || dateStr;
+    if (!endInput.value || endInput.value < (startInput?.value || dateStr)) {
+      endInput.value = startInput?.value || dateStr;
+    }
+  }
+}
+
+function formatBookingRecord(row) {
+  let customer = (row.customer_name || row.client_name || '').trim();
+  let pickup = (row.pickup || row.pickup_location || '').trim();
+  let destination = (row.destination || row.drop_location || '').trim();
+  const rawUnit = Array.isArray(row.fleet_units)
+    ? row.fleet_units.join(', ')
+    : (row.fleet_unit || row.unit || '');
+  let unit = String(rawUnit).trim();
+  let driver = (row.driver_name || row.driver || '').trim();
+  const notes = (row.notes || '').trim();
+
+  if (!customer && !pickup && !destination && !unit && notes.includes('|')) {
+    notes.split('|').forEach((segment) => {
+      const part = segment.trim();
+      if (part.startsWith('Pelanggan:')) {
+        customer = part.replace('Pelanggan:', '').trim();
+      } else if (part.startsWith('Rute:')) {
+        const ruteVal = part.replace('Rute:', '').trim();
+        if (ruteVal.includes('->')) {
+          const [p, d] = ruteVal.split('->');
+          pickup = (p || '').trim();
+          destination = (d || '').trim();
+        } else {
+          pickup = ruteVal;
+        }
+      } else if (part.startsWith('Armada:')) {
+        unit = part.replace('Armada:', '').trim();
+      } else if (part.startsWith('Driver:')) {
+        driver = part.replace('Driver:', '').trim();
+      }
+    });
+  }
+
+  const routePart = pickup && destination
+    ? `${pickup} -> ${destination}`
+    : (pickup || destination || '');
+
+  const chipParts = [];
+  if (customer) chipParts.push(customer);
+  if (unit) chipParts.push(unit);
+  else if (routePart) chipParts.push(routePart);
+  const chipLabel = chipParts.join(' • ') || notes || row.route_or_unit || 'Jadwal Booking Armada';
+
+  const detailParts = [];
+  if (customer) detailParts.push(`Pelanggan: ${customer}`);
+  if (routePart) detailParts.push(`Rute: ${routePart}`);
+  if (unit) detailParts.push(`Armada: ${unit}`);
+  if (driver) detailParts.push(`Driver: ${driver}`);
+  const detailLabel = detailParts.join(' | ') || notes || row.route_or_unit || 'Jadwal Booking Armada';
+
+  return {
+    id: row.id ?? '',
+    customer,
+    pickup,
+    destination,
+    unit,
+    driver,
+    chipLabel,
+    detailLabel
+  };
+}
+
+function parseIndonesianMonth(monthStr) {
+  if (!monthStr) return null;
+  const key = String(monthStr).trim().toLowerCase();
+  const map = {
+    jan: 0, januari: 0, january: 0,
+    feb: 1, februari: 1, february: 1,
+    mar: 2, maret: 2, march: 2,
+    apr: 3, april: 3,
+    mei: 4, may: 4,
+    jun: 5, juni: 5, june: 5,
+    jul: 6, juli: 6, july: 6,
+    agu: 7, ags: 7, agustus: 7, august: 7,
+    sep: 8, sept: 8, september: 8,
+    okt: 9, oktober: 9, october: 9,
+    nov: 10, november: 10,
+    des: 11, desember: 11, dec: 11, december: 11
+  };
+  return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null;
+}
+
+function resolveScheduleDateRange(row, startISO, rawEndISO) {
+  const start = parseISODate(startISO);
+  if (!start) return { startISO: '', endISO: '' };
+
+  let end = parseISODate(rawEndISO);
+  if (end && end >= start) {
+    return {
+      startISO: getLocalDateString(start),
+      endISO: getLocalDateString(end)
+    };
+  }
+
+  // Fallback jika end_date tidak tersimpan di DB tapi ada info durasi/rentang di teks
+  const combinedText = `${row.duration || ''} ${row.notes || ''} ${row.route_or_unit || ''}`;
+
+  // Pola 1: "2 Hari (11 - 12 Des 2026)" atau "3 Hari (11 Des - 13 Des 2026)"
+  const rangeMatch = combinedText.match(
+    /(\d{1,2})\s*(?:([A-Za-z]+))?\s*(?:-|–|—|s\/d|sd|to)\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i
+  );
+  if (rangeMatch) {
+    const d1 = Number(rangeMatch[1]);
+    const m1 = rangeMatch[2] ? parseIndonesianMonth(rangeMatch[2]) : parseIndonesianMonth(rangeMatch[4]);
+    const d2 = Number(rangeMatch[3]);
+    const m2 = parseIndonesianMonth(rangeMatch[4]);
+    const y2 = Number(rangeMatch[5]);
+    const y1 = m1 !== null && m2 !== null && m1 > m2 ? y2 - 1 : y2;
+
+    if (m1 !== null && m2 !== null) {
+      const candidateEnd = new Date(y2, m2, d2);
+      if (!Number.isNaN(candidateEnd.getTime()) && candidateEnd >= start) {
+        return {
+          startISO: getLocalDateString(start),
+          endISO: getLocalDateString(candidateEnd)
+        };
+      }
+    }
+  }
+
+  // Pola 2: "2 Hari" di awal teks durasi
+  const daysMatch = combinedText.match(/(\d+)\s*hari/i);
+  if (daysMatch) {
+    const daysCount = Math.max(1, Number(daysMatch[1]) || 1);
+    const computedEnd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (daysCount - 1));
+    return {
+      startISO: getLocalDateString(start),
+      endISO: getLocalDateString(computedEnd)
+    };
+  }
+
+  return {
+    startISO: getLocalDateString(start),
+    endISO: getLocalDateString(start)
+  };
+}
+
+function expandDateRange(startISO, endISO) {
+  const start = parseISODate(startISO);
+  if (!start) return [];
+  const end = parseISODate(endISO) || start;
+  const effectiveEnd = end < start ? start : end;
+
+  const dates = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const limit = new Date(effectiveEnd.getFullYear(), effectiveEnd.getMonth(), effectiveEnd.getDate());
+  let guard = 0;
+
+  while (cursor <= limit && guard < 366) {
+    dates.push(getLocalDateString(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+    guard += 1;
+  }
+
+  return dates;
+}
+
+window.deleteBookingSchedule = async function (scheduleId, dateStr = activeBookingDate) {
+  if (!scheduleId) {
+    showToast('ID jadwal tidak ditemukan.');
+    return;
+  }
+
+  if (!window.confirm('Hapus jadwal booking ini dari database?')) return;
+
+  const { error } = await supabaseClient
+    .from('schedules')
+    .delete()
+    .eq('id', scheduleId);
+
+  if (error) {
+    console.error('Gagal menghapus jadwal booking:', error);
+    showToast(`Gagal menghapus jadwal: ${error.message}`);
+    return;
+  }
+
+  await refreshScheduledDates();
+
+  const remaining = schedulesByDateMap.get(dateStr) || [];
+  if (remaining.length > 0) {
+    openBookingDetailPopup(dateStr);
+  } else {
+    closeBookingDetailPopup();
+  }
+
+  showToast('Jadwal booking berhasil dihapus.');
+};
+
+function ensureBookingDetailPopup() {
+  let backdrop = document.getElementById('bookingDetailPopup');
+  if (backdrop) return backdrop;
+
+  backdrop = document.createElement('div');
+  backdrop.id = 'bookingDetailPopup';
+  backdrop.className = 'booking-popup-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'bookingPopupTitle');
+
+  backdrop.innerHTML = `
+    <div class="booking-popup-card">
+      <div class="booking-popup-header">
+        <div>
+          <span class="booking-popup-badge">Detail Jadwal Booking</span>
+          <h3 id="bookingPopupTitle" class="booking-popup-title"></h3>
+        </div>
+        <button type="button" id="bookingPopupCloseBtn" class="booking-popup-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="bookingPopupBody" class="booking-popup-body"></div>
+      <div class="booking-popup-footer">
+        <button type="button" id="bookingPopupAddBtn" class="btn-secondary">+ Input Jadwal Tanggal Ini</button>
+        <button type="button" id="bookingPopupDoneBtn" class="btn-primary">Tutup</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(backdrop);
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeBookingDetailPopup();
+  });
+
+  document.getElementById('bookingPopupCloseBtn')?.addEventListener('click', closeBookingDetailPopup);
+  document.getElementById('bookingPopupDoneBtn')?.addEventListener('click', closeBookingDetailPopup);
+
+  document.getElementById('bookingPopupAddBtn')?.addEventListener('click', () => {
+    const selectedDate = activeBookingDate;
+    closeBookingDetailPopup();
+    navigateToRoute('schedules');
+    const startInput = document.getElementById('bookingStartDateInput');
+    const endInput = document.getElementById('bookingEndDateInput');
+    if (startInput) startInput.value = selectedDate;
+    if (endInput) {
+      endInput.min = selectedDate;
+      if (!endInput.value || endInput.value < selectedDate) endInput.value = selectedDate;
+    }
+    document.getElementById('bookingCustomerInput')?.focus();
+  });
+
+  return backdrop;
+}
+
+function closeBookingDetailPopup() {
+  const backdrop = document.getElementById('bookingDetailPopup');
+  if (backdrop) backdrop.classList.remove('active');
+}
+
+function openBookingDetailPopup(dateStr) {
+  const backdrop = ensureBookingDetailPopup();
+  const titleEl = document.getElementById('bookingPopupTitle');
+  const bodyEl = document.getElementById('bookingPopupBody');
+
+  const dateLabel = formatDateID(dateStr);
+  const items = schedulesByDateMap.get(dateStr) || [];
+
+  if (titleEl) titleEl.textContent = dateLabel;
+  if (!bodyEl) return;
+
+  if (items.length === 0) {
+    bodyEl.innerHTML = `
+      <div class="booking-popup-empty">
+        Belum ada jadwal booking armada pada tanggal <strong>${escapeHTMLText(dateLabel)}</strong>.
+      </div>
+    `;
+  } else {
+    bodyEl.innerHTML = items.map((entry, idx) => {
+      const rec = typeof entry === 'string' ? { detailLabel: entry } : entry;
+      const hasStructuredFields = Boolean(rec.customer || rec.pickup || rec.destination || rec.unit || rec.driver);
+      const customerText = rec.customer || `Booking #${idx + 1}`;
+      const routeText = rec.pickup && rec.destination
+        ? `${rec.pickup} → ${rec.destination}`
+        : (rec.pickup || rec.destination || '-');
+      const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+
+      return `
+        <div class="booking-popup-item">
+          <div class="booking-popup-item-top" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <span class="booking-popup-customer" style="flex:1; min-width:0;">${escapeHTMLText(customerText)}</span>
+            ${rec.id !== '' && rec.id !== undefined && rec.id !== null
+              ? `<button type="button" class="booking-popup-delete-btn" style="flex-shrink:0;" onclick="deleteBookingSchedule('${safeId}', '${dateStr}')">Hapus</button>`
+              : ''}
+          </div>
+          ${rec.unit
+            ? `<div style="margin-top:8px;">
+                <span class="booking-popup-fleet-pill" style="display:inline-block; white-space:normal; line-height:1.45;">${escapeHTMLText(rec.unit)}</span>
+              </div>`
+            : ''}
+          <div class="booking-popup-meta" style="margin-top:10px;">
+            ${hasStructuredFields
+              ? `
+                ${(rec.pickup || rec.destination) ? `<span><strong>Rute:</strong> ${escapeHTMLText(routeText)}</span>` : ''}
+                <span><strong>Driver:</strong> ${escapeHTMLText(rec.driver || 'Belum ditentukan')}</span>
+              `
+              : `<span>${escapeHTMLText(rec.detailLabel || '')}</span>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  backdrop.classList.add('active');
+}
+
+function renderSelectedDateDetails() {
+  const detailContainers = document.querySelectorAll('#bookingScheduleList, .js-schedule-details');
+  if (detailContainers.length === 0) return;
+
+  const items = schedulesByDateMap.get(activeBookingDate) || [];
+  const dateLabel = formatDateID(activeBookingDate);
+
+  const html = items.length > 0
+    ? `
+      <div class="selected-schedule-header">
+        <strong>Jadwal ${escapeHTMLText(dateLabel)}</strong>
+        <span>${items.length} jadwal</span>
+      </div>
+      <ul class="selected-schedule-items">
+        ${items.map((entry) => {
+          const rec = typeof entry === 'string' ? { detailLabel: entry } : entry;
+          const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+          return `
+            <li style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>${escapeHTMLText(rec.detailLabel || entry)}</span>
+              ${rec.id !== '' && rec.id !== undefined && rec.id !== null
+                ? `<button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${activeBookingDate}')">Hapus</button>`
+                : ''}
+            </li>
+          `;
+        }).join('')}
+      </ul>
+    `
+    : `<div class="selected-schedule-empty">Tidak ada jadwal booking pada <strong>${escapeHTMLText(dateLabel)}</strong>.</div>`;
+
+  detailContainers.forEach((el) => {
+    el.innerHTML = html;
+  });
+}
+
+function renderAllCalendars(year = new Date().getFullYear(), month = new Date().getMonth()) {
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const monthText = `${months[month]} ${year}`;
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const mondayFirstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+
+  document.querySelectorAll('.js-calendar-month, .booking-month-label').forEach((el) => {
+    el.textContent = monthText;
+  });
+
+  document.querySelectorAll('.js-schedule-calendar, .calendar-dates-grid').forEach((gridEl) => {
+    let wrapper = gridEl.parentElement;
+    if (!wrapper || !wrapper.classList.contains('schedule-calendar-wrapper')) {
+      wrapper = document.createElement('div');
+      wrapper.className = 'schedule-calendar-wrapper';
+      gridEl.parentNode.insertBefore(wrapper, gridEl);
+
+      const weekdaysEl = document.createElement('div');
+      weekdaysEl.className = 'schedule-weekdays';
+      weekdaysEl.innerHTML =
+        '<span>Senin</span><span>Selasa</span><span>Rabu</span><span>Kamis</span><span>Jumat</span><span>Sabtu</span><span>Minggu</span>';
+      wrapper.appendChild(weekdaysEl);
+      wrapper.appendChild(gridEl);
+    }
+
+    gridEl.innerHTML = '';
+
+    for (let empty = 0; empty < mondayFirstOffset; empty++) {
+      const spacer = document.createElement('div');
+      spacer.className = 'cal-date-empty';
+      gridEl.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= totalDays; day++) {
+      const mm = String(month + 1).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      const dateStr = `${year}-${mm}-${dd}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cal-date-btn';
+      btn.dataset.date = dateStr;
+
+      const dayItems = schedulesByDateMap.get(dateStr) || [];
+      const tooltipLines = dayItems.map((entry) => entry.detailLabel || entry);
+      btn.title = tooltipLines.length > 0 ? `${dateStr} — ${tooltipLines.join(' | ')}` : dateStr;
+
+      const maxVisibleChips = 2;
+      const visibleChips = dayItems.slice(0, maxVisibleChips);
+      const extraCount = dayItems.length - visibleChips.length;
+
+      const chipsHTML = visibleChips.length > 0
+        ? `<div class="cal-event-list">
+            ${visibleChips.map((entry) => `<span class="cal-event-chip">${escapeHTMLText(entry.chipLabel || entry)}</span>`).join('')}
+            ${extraCount > 0 ? `<span class="cal-event-more">+${extraCount} lagi</span>` : ''}
+          </div>`
+        : '';
+
+      btn.innerHTML = `<span class="cal-day-num">${day}</span>${chipsHTML}`;
+
+      if (scheduledDatesSet.has(dateStr)) {
+        btn.classList.add('has-schedule');
+      }
+      if (dateStr === activeBookingDate) {
+        btn.classList.add('is-active');
+      }
+
+      btn.addEventListener('click', () => {
+        activeBookingDate = dateStr;
+        const startInput = document.getElementById('bookingStartDateInput');
+        const endInput = document.getElementById('bookingEndDateInput');
+        if (startInput) startInput.value = dateStr;
+        if (endInput) {
+          endInput.min = dateStr;
+          if (!endInput.value || endInput.value < dateStr) endInput.value = dateStr;
+        }
+        renderAllCalendars(year, month);
+        openBookingDetailPopup(dateStr);
+      });
+
+      gridEl.appendChild(btn);
+    }
+
+    const totalCells = mondayFirstOffset + totalDays;
+    const trailingEmpty = (7 - (totalCells % 7)) % 7;
+    for (let t = 0; t < trailingEmpty; t++) {
+      const endSpacer = document.createElement('div');
+      endSpacer.className = 'cal-date-empty';
+      gridEl.appendChild(endSpacer);
+    }
+  });
+
+  renderSelectedDateDetails();
+}
+
+async function refreshScheduledDates() {
+  renderAllCalendars();
+
+  if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from('schedules')
+    .select('*');
+
+  if (error) {
+    console.error('Gagal memuat tanggal jadwal:', error);
+    return;
+  }
+
+  scheduledDatesSet = new Set();
+  schedulesByDateMap = new Map();
+
+  (data || []).forEach((row) => {
+    if (!row) return;
+    const rawStartISO = String(row.start_date || row.trip_date || '').slice(0, 10);
+    const rawEndISO = String(row.end_date || '').slice(0, 10);
+    if (!rawStartISO) return;
+
+    const { startISO, endISO } = resolveScheduleDateRange(row, rawStartISO, rawEndISO);
+    if (!startISO) return;
+
+    const record = formatBookingRecord(row);
+    const spanDates = expandDateRange(startISO, endISO);
+
+    spanDates.forEach((cleanDate) => {
+      scheduledDatesSet.add(cleanDate);
+      if (!schedulesByDateMap.has(cleanDate)) {
+        schedulesByDateMap.set(cleanDate, []);
+      }
+      schedulesByDateMap.get(cleanDate).push(record);
+    });
+  });
+
+  renderAllCalendars();
+}
+
+function setupBookingScheduleForm() {
+  const form = document.getElementById('bookingScheduleForm');
+  if (!form || form.dataset.bound === 'true') return;
+  form.dataset.bound = 'true';
+
+  const startInput = document.getElementById('bookingStartDateInput');
+  const endInput = document.getElementById('bookingEndDateInput');
+
+  if (startInput && !startInput.value) {
+    startInput.value = activeBookingDate;
+  }
+  if (endInput) {
+    endInput.min = startInput?.value || activeBookingDate;
+    if (!endInput.value) endInput.value = startInput?.value || activeBookingDate;
+  }
+
+  startInput?.addEventListener('change', () => {
+    if (!startInput.value) return;
+    activeBookingDate = startInput.value;
+    if (endInput) {
+      endInput.min = startInput.value;
+      if (!endInput.value || endInput.value < startInput.value) {
+        endInput.value = startInput.value;
+      }
+    }
+    renderAllCalendars();
+  });
+
+  endInput?.addEventListener('change', () => {
+    if (startInput?.value && endInput?.value && endInput.value < startInput.value) {
+      endInput.value = startInput.value;
+    }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const customerName = document.getElementById('bookingCustomerInput')?.value?.trim() || '';
+    const driverName = document.getElementById('bookingDriverInput')?.value?.trim() || '';
+    const pickup = document.getElementById('bookingPickupInput')?.value?.trim() || '';
+    const destination = document.getElementById('bookingDestinationInput')?.value?.trim() || '';
+    const selectedUnits = Array.from(form.querySelectorAll('input[name="fleet_units"]:checked'))
+      .map((cb) => cb.value.trim())
+      .filter(Boolean);
+    const fleetUnit = selectedUnits.join(', ');
+    const startDate = startInput?.value || activeBookingDate;
+    const rawEndDate = endInput?.value || startDate;
+    const endDate = rawEndDate < startDate ? startDate : rawEndDate;
+    const durationText = buildAutoScheduleText(startDate, endDate);
+
+    if (!customerName || !pickup || !destination || !startDate) return;
+
+    if (selectedUnits.length === 0) {
+      showToast('Pilih minimal 1 unit armada terlebih dahulu!');
+      return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const formatted = formatBookingRecord({
+      customer_name: customerName,
+      pickup,
+      destination,
+      fleet_unit: fleetUnit,
+      driver_name: driverName
+    });
+
+    const payload = {
+      trip_date: startDate,
+      start_date: startDate,
+      end_date: endDate,
+      customer_name: customerName,
+      pickup,
+      destination,
+      fleet_unit: fleetUnit,
+      driver_name: driverName || null,
+      notes: `${formatted.detailLabel} | Jadwal: ${durationText}`,
+      route_or_unit: `${fleetUnit} (${pickup} -> ${destination}) • ${durationText}`
+    };
+
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      let { error } = await supabaseClient
+        .from('schedules')
+        .insert([payload]);
+
+      if (error) {
+        const fallbackPayload = {
+          trip_date: startDate,
+          notes: `${formatted.detailLabel} | Jadwal: ${durationText}`,
+          route_or_unit: `${fleetUnit} (${pickup} -> ${destination}) • ${durationText}`
+        };
+        const retry = await supabaseClient
+          .from('schedules')
+          .insert([fallbackPayload]);
+        error = retry.error;
+      }
+
+      if (error) {
+        console.error('Gagal menyimpan jadwal:', error);
+        showToast(`Gagal menyimpan jadwal: ${error.message}`);
+        return;
+      }
+
+      form.reset();
+      activeBookingDate = startDate;
+      if (startInput) startInput.value = startDate;
+      if (endInput) {
+        endInput.min = startDate;
+        endInput.value = endDate;
+      }
+      await refreshScheduledDates();
+      showToast('Jadwal booking tersimpan & kalender Dashboard diperbarui!');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+}
+
+function initDashboardLiveCalendar() {
+  ensureBookingDetailPopup();
+  renderAllCalendars();
+  setupBookingScheduleForm();
+  refreshScheduledDates();
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient && !scheduleChannelSubscribed) {
+    scheduleChannelSubscribed = true;
+    supabaseClient
+      .channel('dashboard-live-calendar')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'schedules' },
+        () => {
+          refreshScheduledDates();
+        }
+      )
+      .subscribe();
+  }
+}
 
 // ============================================================================
-// 13. AUTHENTICATION & BOOTSTRAP APPLICATION
+// 14. AUTHENTICATION & BOOTSTRAP APPLICATION
 // ============================================================================
 let appInitialized = false;
 
@@ -2466,11 +3129,13 @@ async function startAuthenticatedApp() {
     initModalAndHistoryControls();
     initSettingsForm();
     initNavigation();
+    initDashboardLiveCalendar();
     appInitialized = true;
   } else {
     populateSettingsForm();
     resetInvoiceForm();
     resetCreatorForm();
+    await refreshScheduledDates();
   }
 
   refreshAllViews();
@@ -2488,6 +3153,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
+
+  ensureBookingDetailPopup();
+  renderAllCalendars();
+  setupBookingScheduleForm();
 
   const loginForm = document.getElementById('login-form');
   const loginErrorMsg = document.getElementById('login-error-msg');
@@ -2524,7 +3193,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     showToast('Anda telah keluar dari sistem.');
   });
 
-  // Cek sesi login saat halaman dibuka
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (session) {
     await startAuthenticatedApp();
