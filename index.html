@@ -21,6 +21,37 @@
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    /* Jarak tegas antar kartu di Dashboard agar tidak dempet */
+    #view-dashboard .kpi-grid {
+      margin-bottom: 24px;
+    }
+
+    #view-dashboard .dashboard-booking-card {
+      margin-top: 24px;
+      margin-bottom: 24px;
+      padding: 22px 24px;
+      border-radius: 16px;
+    }
+
+    #view-dashboard .panel-card {
+      margin-top: 24px;
+      margin-bottom: 24px;
+      padding: 22px 24px;
+      border-radius: 16px;
+    }
+
+    #view-dashboard > *:last-child {
+      margin-bottom: 0;
+    }
+
+    .calendar-nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
 </head>
 <body>
 
@@ -284,6 +315,27 @@
             </article>
           </div>
 
+          <!-- Kalender Jadwal Booking -->
+          <div class="dashboard-booking-card">
+            <div class="booking-card-header">
+              <div>
+                <h3>Kalender Jadwal Booking</h3>
+                <p>Klik tanggal untuk melihat pop up detail jadwal booking armada</p>
+              </div>
+              <div class="calendar-nav-controls">
+                <button type="button" id="btn-cal-prev-month" class="icon-btn" aria-label="Bulan Sebelumnya">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <span class="js-calendar-month booking-month-label"></span>
+                <button type="button" id="btn-cal-next-month" class="icon-btn" aria-label="Bulan Berikutnya">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="js-schedule-calendar calendar-dates-grid"></div>
+          </div>
+
           <!-- Hidden placeholders for compatibility -->
           <span id="stat-latest-tx-code" style="display:none;">-</span>
           <span id="stat-latest-tx-status" style="display:none;">-</span>
@@ -319,19 +371,6 @@
                 </tbody>
               </table>
             </div>
-          </div>
-
-          <!-- Kalender Jadwal Booking di Dashboard -->
-          <div class="dashboard-booking-card">
-            <div class="booking-card-header">
-              <div>
-                <h3>Kalender Jadwal Booking</h3>
-                <p>Tanggal berlingkaran menandakan sudah ada jadwal booking armada</p>
-              </div>
-              <span class="js-calendar-month booking-month-label"></span>
-            </div>
-
-            <div class="js-schedule-calendar calendar-dates-grid"></div>
           </div>
         </section>
 
@@ -524,7 +563,6 @@
                     </div>
                   </div>
 
-                  <!-- Tabel Rincian Item Tagihan -->
                   <table class="invoice-items-table">
                     <thead>
                       <tr>
@@ -950,13 +988,11 @@
 
         <!-- ==================== VIEW 6: PERAWATAN ARMADA ==================== -->
         <section id="view-maintenance" class="view-section">
-          <!-- Kartu Status & Pengingat Pajak / KIR / KM per Armada -->
           <div id="fleet-reminder-grid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
             <!-- Populated via JS -->
           </div>
 
           <div class="settings-grid">
-            <!-- Form Catat Servis Rutin -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -1018,7 +1054,6 @@
               </form>
             </div>
 
-            <!-- Form Pengingat Pajak STNK & KIR per Unit -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -1064,7 +1099,6 @@
             </div>
           </div>
 
-          <!-- Tabel Riwayat Servis Armada -->
           <div class="panel-card" style="margin-top: 20px;">
             <div class="panel-header">
               <div>
@@ -1111,6 +1145,14 @@
                 <h3>Input Jadwal Booking Armada</h3>
                 <p>Tanggal yang disimpan akan otomatis dilingkari &amp; ditampilkan pada kalender di Dashboard</p>
               </div>
+            </div>
+
+            <div id="bookingEditBanner" class="edit-mode-banner" style="display: none; border-radius: 10px; margin-bottom: 14px;">
+              <div class="edit-mode-info">
+                <i data-lucide="pencil-line"></i>
+                <span>Mode Edit Jadwal Booking: <strong id="bookingEditLabel">-</strong></span>
+              </div>
+              <button type="button" id="btnCancelBookingEdit" class="btn-link-cancel">Batal Edit</button>
             </div>
 
             <form id="bookingScheduleForm" class="schedule-input-form">
@@ -1337,6 +1379,24 @@
       </div>
       <div id="modal-receipt-body" class="modal-body">
         <!-- Konten dokumen dimasukkan ke sini -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POP UP DETAIL JADWAL BOOKING ==================== -->
+  <div id="bookingDetailPopup" class="booking-popup-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="bookingPopupTitle">
+    <div class="booking-popup-card">
+      <div class="booking-popup-header">
+        <div>
+          <span class="booking-popup-badge">Jadwal Keberangkatan</span>
+          <h4 id="bookingPopupTitle" class="booking-popup-title">-</h4>
+        </div>
+        <button type="button" id="bookingPopupCloseBtn" class="booking-popup-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="bookingPopupBody" class="booking-popup-body"></div>
+      <div class="booking-popup-footer">
+        <button type="button" id="bookingPopupAddBtn" class="btn-primary">+ Tambah Jadwal di Tanggal Ini</button>
+        <button type="button" id="bookingPopupDoneBtn" class="btn-secondary">Tutup</button>
       </div>
     </div>
   </div>

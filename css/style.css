@@ -995,14 +995,37 @@ button {
   color: var(--gray-500);
 }
 
+.calendar-nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-nav-controls .icon-btn {
+  width: 34px;
+  height: 34px;
+  color: var(--navy-900);
+  border-color: var(--gray-200);
+  background-color: var(--white);
+  transition: all var(--transition);
+}
+
+.calendar-nav-controls .icon-btn:hover {
+  background-color: var(--gold-100);
+  border-color: var(--gold-500);
+  color: var(--navy-900);
+}
+
 .booking-month-label {
   font-weight: 700;
   font-size: 0.85rem;
   color: var(--navy-900);
   background-color: var(--gold-100);
   border: 1px solid var(--gold-200);
-  padding: 5px 12px;
+  padding: 5px 14px;
   border-radius: 999px;
+  min-width: 136px;
+  text-align: center;
 }
 
 /* Grid Kotak Klasik Mulai Senin - Minggu */
@@ -1366,6 +1389,41 @@ button {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.booking-popup-edit-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-200);
+  background-color: var(--gold-100);
+  color: var(--navy-900);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.booking-popup-edit-btn:hover {
+  background-color: var(--gold-500);
+  border-color: var(--gold-600);
+  color: var(--navy-900);
+}
+
+.booking-popup-delete-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #ef4444;
+  background: transparent;
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.booking-popup-delete-btn:hover {
+  background: #ef4444;
+  color: #ffffff;
 }
 
 /* Form Input Jadwal Booking */
@@ -2203,20 +2261,4 @@ button {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-}
-
-.booking-popup-delete-btn {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid #ef4444;
-  background: transparent;
-  color: #ef4444;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.booking-popup-delete-btn:hover {
-  background: #ef4444;
-  color: #ffffff;
 }

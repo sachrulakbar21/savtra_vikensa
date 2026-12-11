@@ -1,6 +1,6 @@
 /**
- * VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
- * Cloud Database & Auth Powered by Supabase
+- VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
+- Cloud Database & Auth Powered by Supabase
  */
 
 'use strict';
@@ -1152,7 +1152,7 @@ window.openEditMaintenanceLog = function (logId) {
   const fieldMap = [
     ['maint-date', log.date || ''],
     ['maint-unit', log.unit || ''],
-    ['maint-service-type', log.serviceType || ''],
+    ['maint-type', log.serviceType || ''],
     ['maint-current-km', log.currentKm ?? ''],
     ['maint-next-km', log.nextKm ?? ''],
     ['maint-cost', log.cost ?? ''],
@@ -2362,7 +2362,11 @@ function navigateToRoute(routeKey) {
   if (pageSubtitleEl) pageSubtitleEl.textContent = ROUTE_META[routeKey].subtitle;
 
   if (routeKey === 'dashboard') renderAllCalendars();
-  if (routeKey === 'schedules') syncScheduleDateInputs(activeBookingDate);
+  if (routeKey === 'schedules') {
+    if (!editingBookingId) {
+      syncScheduleDateInputs(activeBookingDate);
+    }
+  }
   if (routeKey === 'create-receipt') syncLivePreview();
   if (routeKey === 'create-invoice') syncInvoiceLivePreview();
   if (routeKey === 'maintenance') {
@@ -2456,12 +2460,16 @@ document.getElementById('fleet-reminder-grid')?.addEventListener('click', (event
 });
 
 // ============================================================================
-// 13. KALENDER BOOKING REALTIME, POP UP DETAIL + DELETE & FORM INPUT JADWAL
+// 13. KALENDER BOOKING REALTIME, NAVIGASI BULAN, POP UP DETAIL, EDIT & HAPUS
 // ============================================================================
 let scheduledDatesSet = new Set();
 let schedulesByDateMap = new Map();
 let activeBookingDate = getLocalDateString(new Date());
+let calendarCursorDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let scheduleChannelSubscribed = false;
+let editingBookingId = null;
+let calendarDelegationBound = false;
+let popupControlsBound = false;
 
 function getLocalDateString(dateObj) {
   const y = dateObj.getFullYear();
@@ -2492,7 +2500,7 @@ function syncScheduleDateInputs(dateStr) {
   }
 }
 
-function formatBookingRecord(row) {
+function formatBookingRecord(row, startISO = '', endISO = '') {
   let customer = (row.customer_name || row.client_name || '').trim();
   let pickup = (row.pickup || row.pickup_location || '').trim();
   let destination = (row.destination || row.drop_location || '').trim();
@@ -2542,8 +2550,13 @@ function formatBookingRecord(row) {
   if (driver) detailParts.push(`Driver: ${driver}`);
   const detailLabel = detailParts.join(' | ') || notes || row.route_or_unit || 'Jadwal Booking Armada';
 
+  const cleanStart = startISO || String(row.start_date || row.trip_date || '').slice(0, 10);
+  const cleanEnd = endISO || String(row.end_date || row.start_date || row.trip_date || '').slice(0, 10) || cleanStart;
+
   return {
     id: row.id ?? '',
+    startDate: cleanStart,
+    endDate: cleanEnd,
     customer,
     pickup,
     destination,
@@ -2586,10 +2599,8 @@ function resolveScheduleDateRange(row, startISO, rawEndISO) {
     };
   }
 
-  // Fallback jika end_date tidak tersimpan di DB tapi ada info durasi/rentang di teks
   const combinedText = `${row.duration || ''} ${row.notes || ''} ${row.route_or_unit || ''}`;
 
-  // Pola 1: "2 Hari (11 - 12 Des 2026)" atau "3 Hari (11 Des - 13 Des 2026)"
   const rangeMatch = combinedText.match(
     /(\d{1,2})\s*(?:([A-Za-z]+))?\s*(?:-|–|—|s\/d|sd|to)\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i
   );
@@ -2599,7 +2610,6 @@ function resolveScheduleDateRange(row, startISO, rawEndISO) {
     const d2 = Number(rangeMatch[3]);
     const m2 = parseIndonesianMonth(rangeMatch[4]);
     const y2 = Number(rangeMatch[5]);
-    const y1 = m1 !== null && m2 !== null && m1 > m2 ? y2 - 1 : y2;
 
     if (m1 !== null && m2 !== null) {
       const candidateEnd = new Date(y2, m2, d2);
@@ -2612,7 +2622,6 @@ function resolveScheduleDateRange(row, startISO, rawEndISO) {
     }
   }
 
-  // Pola 2: "2 Hari" di awal teks durasi
   const daysMatch = combinedText.match(/(\d+)\s*hari/i);
   if (daysMatch) {
     const daysCount = Math.max(1, Number(daysMatch[1]) || 1);
@@ -2649,6 +2658,117 @@ function expandDateRange(startISO, endISO) {
   return dates;
 }
 
+function setBookingEditBannerUI(isEditing, infoText = '') {
+  const banner = document.getElementById('bookingEditBanner');
+  const labelEl = document.getElementById('bookingEditLabel');
+  const form = document.getElementById('bookingScheduleForm');
+  const submitBtn = form?.querySelector('button[type="submit"]');
+
+  if (banner) banner.style.display = isEditing ? 'flex' : 'none';
+  if (labelEl) labelEl.textContent = infoText || '-';
+  if (submitBtn) {
+    submitBtn.textContent = isEditing ? 'Simpan Perubahan Jadwal' : 'Simpan Jadwal Booking';
+  }
+}
+
+function resetBookingScheduleFormState(targetDate = activeBookingDate) {
+  const form = document.getElementById('bookingScheduleForm');
+  editingBookingId = null;
+  setBookingEditBannerUI(false);
+
+  if (form) form.reset();
+
+  const startInput = document.getElementById('bookingStartDateInput');
+  const endInput = document.getElementById('bookingEndDateInput');
+  const cleanDate = targetDate || getLocalDateString(new Date());
+
+  if (startInput) startInput.value = cleanDate;
+  if (endInput) {
+    endInput.min = cleanDate;
+    endInput.value = cleanDate;
+  }
+}
+
+function findScheduleRecordById(scheduleId, dateStr = '') {
+  if (!scheduleId) return null;
+
+  if (dateStr && schedulesByDateMap.has(dateStr)) {
+    const foundInDate = (schedulesByDateMap.get(dateStr) || []).find(
+      (item) => String(item.id) === String(scheduleId)
+    );
+    if (foundInDate) return foundInDate;
+  }
+
+  for (const entries of schedulesByDateMap.values()) {
+    const found = (entries || []).find((item) => String(item.id) === String(scheduleId));
+    if (found) return found;
+  }
+
+  return null;
+}
+
+window.startEditBookingSchedule = function (scheduleId, dateStr = activeBookingDate) {
+  if (!scheduleId) {
+    showToast('ID jadwal booking tidak ditemukan.');
+    return;
+  }
+
+  const rec = findScheduleRecordById(scheduleId, dateStr);
+  if (!rec) {
+    showToast('Data jadwal booking tidak ditemukan.');
+    return;
+  }
+
+  closeBookingDetailPopup();
+  navigateToRoute('schedules');
+
+  editingBookingId = rec.id;
+  const sDate = rec.startDate || dateStr || getLocalDateString(new Date());
+  const eDate = rec.endDate || sDate;
+
+  setBookingEditBannerUI(
+    true,
+    `${rec.customer || 'Pelanggan'} • ${formatDateID(sDate)}`
+  );
+
+  const form = document.getElementById('bookingScheduleForm');
+  const customerInput = document.getElementById('bookingCustomerInput');
+  const driverInput = document.getElementById('bookingDriverInput');
+  const pickupInput = document.getElementById('bookingPickupInput');
+  const destInput = document.getElementById('bookingDestinationInput');
+  const startInput = document.getElementById('bookingStartDateInput');
+  const endInput = document.getElementById('bookingEndDateInput');
+
+  if (customerInput) customerInput.value = rec.customer || '';
+  if (driverInput) driverInput.value = rec.driver || '';
+  if (pickupInput) pickupInput.value = rec.pickup || '';
+  if (destInput) destInput.value = rec.destination || '';
+
+  if (startInput) startInput.value = sDate;
+  if (endInput) {
+    endInput.min = sDate;
+    endInput.value = eDate;
+  }
+
+  const selectedUnits = String(rec.unit || '')
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+  if (form) {
+    form.querySelectorAll('input[name="fleet_units"]').forEach((cb) => {
+      cb.checked = selectedUnits.includes(cb.value.trim());
+    });
+  }
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+
+  customerInput?.focus();
+  showToast('Mode edit jadwal aktif. Ubah data lalu klik Simpan Perubahan Jadwal.');
+};
+
 window.deleteBookingSchedule = async function (scheduleId, dateStr = activeBookingDate) {
   if (!scheduleId) {
     showToast('ID jadwal tidak ditemukan.');
@@ -2668,6 +2788,10 @@ window.deleteBookingSchedule = async function (scheduleId, dateStr = activeBooki
     return;
   }
 
+  if (String(editingBookingId) === String(scheduleId)) {
+    resetBookingScheduleFormState(dateStr);
+  }
+
   await refreshScheduledDates();
 
   const remaining = schedulesByDateMap.get(dateStr) || [];
@@ -2682,61 +2806,60 @@ window.deleteBookingSchedule = async function (scheduleId, dateStr = activeBooki
 
 function ensureBookingDetailPopup() {
   let backdrop = document.getElementById('bookingDetailPopup');
-  if (backdrop) return backdrop;
-
-  backdrop = document.createElement('div');
-  backdrop.id = 'bookingDetailPopup';
-  backdrop.className = 'booking-popup-backdrop';
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
-  backdrop.setAttribute('aria-labelledby', 'bookingPopupTitle');
-
-  backdrop.innerHTML = `
-    <div class="booking-popup-card">
-      <div class="booking-popup-header">
-        <div>
-          <span class="booking-popup-badge">Detail Jadwal Booking</span>
-          <h3 id="bookingPopupTitle" class="booking-popup-title"></h3>
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'bookingDetailPopup';
+    backdrop.className = 'booking-popup-backdrop no-print';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'bookingPopupTitle');
+    backdrop.innerHTML = `
+      <div class="booking-popup-card">
+        <div class="booking-popup-header">
+          <div>
+            <span class="booking-popup-badge">Jadwal Keberangkatan</span>
+            <h4 id="bookingPopupTitle" class="booking-popup-title">-</h4>
+          </div>
+          <button type="button" id="bookingPopupCloseBtn" class="booking-popup-close" aria-label="Tutup">&times;</button>
         </div>
-        <button type="button" id="bookingPopupCloseBtn" class="booking-popup-close" aria-label="Tutup">&times;</button>
+        <div id="bookingPopupBody" class="booking-popup-body"></div>
+        <div class="booking-popup-footer">
+          <button type="button" id="bookingPopupAddBtn" class="btn-primary">+ Tambah Jadwal di Tanggal Ini</button>
+          <button type="button" id="bookingPopupDoneBtn" class="btn-secondary">Tutup</button>
+        </div>
       </div>
-      <div id="bookingPopupBody" class="booking-popup-body"></div>
-      <div class="booking-popup-footer">
-        <button type="button" id="bookingPopupAddBtn" class="btn-secondary">+ Input Jadwal Tanggal Ini</button>
-        <button type="button" id="bookingPopupDoneBtn" class="btn-primary">Tutup</button>
-      </div>
-    </div>
-  `;
+    `;
+    document.body.appendChild(backdrop);
+  }
 
-  document.body.appendChild(backdrop);
+  if (!popupControlsBound) {
+    popupControlsBound = true;
 
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) closeBookingDetailPopup();
-  });
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeBookingDetailPopup();
+    });
 
-  document.getElementById('bookingPopupCloseBtn')?.addEventListener('click', closeBookingDetailPopup);
-  document.getElementById('bookingPopupDoneBtn')?.addEventListener('click', closeBookingDetailPopup);
+    document.getElementById('bookingPopupCloseBtn')?.addEventListener('click', closeBookingDetailPopup);
+    document.getElementById('bookingPopupDoneBtn')?.addEventListener('click', closeBookingDetailPopup);
 
-  document.getElementById('bookingPopupAddBtn')?.addEventListener('click', () => {
-    const selectedDate = activeBookingDate;
-    closeBookingDetailPopup();
-    navigateToRoute('schedules');
-    const startInput = document.getElementById('bookingStartDateInput');
-    const endInput = document.getElementById('bookingEndDateInput');
-    if (startInput) startInput.value = selectedDate;
-    if (endInput) {
-      endInput.min = selectedDate;
-      if (!endInput.value || endInput.value < selectedDate) endInput.value = selectedDate;
-    }
-    document.getElementById('bookingCustomerInput')?.focus();
-  });
+    document.getElementById('bookingPopupAddBtn')?.addEventListener('click', () => {
+      const selectedDate = activeBookingDate;
+      closeBookingDetailPopup();
+      resetBookingScheduleFormState(selectedDate);
+      navigateToRoute('schedules');
+      document.getElementById('bookingCustomerInput')?.focus();
+    });
+  }
 
   return backdrop;
 }
 
 function closeBookingDetailPopup() {
   const backdrop = document.getElementById('bookingDetailPopup');
-  if (backdrop) backdrop.classList.remove('active');
+  if (backdrop) {
+    backdrop.classList.remove('active');
+    backdrop.style.setProperty('display', 'none', 'important');
+  }
 }
 
 function openBookingDetailPopup(dateStr) {
@@ -2765,21 +2888,31 @@ function openBookingDetailPopup(dateStr) {
         ? `${rec.pickup} → ${rec.destination}`
         : (rec.pickup || rec.destination || '-');
       const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+      const hasId = rec.id !== '' && rec.id !== undefined && rec.id !== null;
+      const rangeText = rec.startDate && rec.endDate && rec.startDate !== rec.endDate
+        ? `${formatShortDateID(rec.startDate)} – ${formatShortDateID(rec.endDate)}`
+        : formatShortDateID(rec.startDate || dateStr);
 
       return `
         <div class="booking-popup-item">
-          <div class="booking-popup-item-top" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-            <span class="booking-popup-customer" style="flex:1; min-width:0;">${escapeHTMLText(customerText)}</span>
-            ${rec.id !== '' && rec.id !== undefined && rec.id !== null
-              ? `<button type="button" class="booking-popup-delete-btn" style="flex-shrink:0;" onclick="deleteBookingSchedule('${safeId}', '${dateStr}')">Hapus</button>`
+          <div class="booking-popup-item-top">
+            <div style="flex:1; min-width:0;">
+              <span class="booking-popup-customer">${escapeHTMLText(customerText)}</span>
+              <span style="display:block; font-size:12px; color:#64748b; margin-top:2px;">Periode: ${escapeHTMLText(rangeText)}</span>
+            </div>
+            ${hasId
+              ? `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                  <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${dateStr}')">Edit</button>
+                  <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${dateStr}')">Hapus</button>
+                </div>`
               : ''}
           </div>
           ${rec.unit
             ? `<div style="margin-top:8px;">
-                <span class="booking-popup-fleet-pill" style="display:inline-block; white-space:normal; line-height:1.45;">${escapeHTMLText(rec.unit)}</span>
+                <span class="booking-popup-fleet-pill">${escapeHTMLText(rec.unit)}</span>
               </div>`
             : ''}
-          <div class="booking-popup-meta" style="margin-top:10px;">
+          <div class="booking-popup-meta">
             ${hasStructuredFields
               ? `
                 ${(rec.pickup || rec.destination) ? `<span><strong>Rute:</strong> ${escapeHTMLText(routeText)}</span>` : ''}
@@ -2794,6 +2927,50 @@ function openBookingDetailPopup(dateStr) {
   }
 
   backdrop.classList.add('active');
+  backdrop.style.setProperty('display', 'flex', 'important');
+  backdrop.style.setProperty('z-index', '999999', 'important');
+}
+
+function handleCalendarDateSelection(dateStr, shouldOpenPopup = true) {
+  if (!dateStr) return;
+  activeBookingDate = dateStr;
+
+  if (!editingBookingId) {
+    const startInput = document.getElementById('bookingStartDateInput');
+    const endInput = document.getElementById('bookingEndDateInput');
+    if (startInput) startInput.value = dateStr;
+    if (endInput) {
+      endInput.min = dateStr;
+      if (!endInput.value || endInput.value < dateStr) endInput.value = dateStr;
+    }
+  }
+
+  document.querySelectorAll('.cal-date-btn.is-active').forEach((el) => {
+    el.classList.remove('is-active');
+  });
+  document.querySelectorAll(`.cal-date-btn[data-date="${dateStr}"]`).forEach((el) => {
+    el.classList.add('is-active');
+  });
+
+  renderSelectedDateDetails();
+
+  if (shouldOpenPopup) {
+    openBookingDetailPopup(dateStr);
+  }
+}
+
+function setupCalendarEventDelegation() {
+  if (calendarDelegationBound) return;
+  calendarDelegationBound = true;
+
+  document.addEventListener('click', (event) => {
+    const dateBtn = event.target.closest('.cal-date-btn[data-date]');
+    if (!dateBtn) return;
+    const dateStr = dateBtn.getAttribute('data-date');
+    if (!dateStr) return;
+    event.preventDefault();
+    handleCalendarDateSelection(dateStr, true);
+  });
 }
 
 function renderSelectedDateDetails() {
@@ -2813,11 +2990,15 @@ function renderSelectedDateDetails() {
         ${items.map((entry) => {
           const rec = typeof entry === 'string' ? { detailLabel: entry } : entry;
           const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+          const hasId = rec.id !== '' && rec.id !== undefined && rec.id !== null;
           return `
             <li style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <span>${escapeHTMLText(rec.detailLabel || entry)}</span>
-              ${rec.id !== '' && rec.id !== undefined && rec.id !== null
-                ? `<button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${activeBookingDate}')">Hapus</button>`
+              ${hasId
+                ? `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                    <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${activeBookingDate}')">Edit</button>
+                    <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${activeBookingDate}')">Hapus</button>
+                  </div>`
                 : ''}
             </li>
           `;
@@ -2831,7 +3012,39 @@ function renderSelectedDateDetails() {
   });
 }
 
-function renderAllCalendars(year = new Date().getFullYear(), month = new Date().getMonth()) {
+function shiftCalendarMonth(monthDelta) {
+  calendarCursorDate = new Date(
+    calendarCursorDate.getFullYear(),
+    calendarCursorDate.getMonth() + monthDelta,
+    1
+  );
+  renderAllCalendars(calendarCursorDate.getFullYear(), calendarCursorDate.getMonth());
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+function setupCalendarMonthNavigation() {
+  const prevBtn = document.getElementById('btn-cal-prev-month');
+  const nextBtn = document.getElementById('btn-cal-next-month');
+
+  if (prevBtn && prevBtn.dataset.bound !== 'true') {
+    prevBtn.dataset.bound = 'true';
+    prevBtn.addEventListener('click', () => shiftCalendarMonth(-1));
+  }
+
+  if (nextBtn && nextBtn.dataset.bound !== 'true') {
+    nextBtn.dataset.bound = 'true';
+    nextBtn.addEventListener('click', () => shiftCalendarMonth(1));
+  }
+}
+
+function renderAllCalendars(
+  year = calendarCursorDate.getFullYear(),
+  month = calendarCursorDate.getMonth()
+) {
+  calendarCursorDate = new Date(year, month, 1);
+
   const months = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -2902,19 +3115,6 @@ function renderAllCalendars(year = new Date().getFullYear(), month = new Date().
         btn.classList.add('is-active');
       }
 
-      btn.addEventListener('click', () => {
-        activeBookingDate = dateStr;
-        const startInput = document.getElementById('bookingStartDateInput');
-        const endInput = document.getElementById('bookingEndDateInput');
-        if (startInput) startInput.value = dateStr;
-        if (endInput) {
-          endInput.min = dateStr;
-          if (!endInput.value || endInput.value < dateStr) endInput.value = dateStr;
-        }
-        renderAllCalendars(year, month);
-        openBookingDetailPopup(dateStr);
-      });
-
       gridEl.appendChild(btn);
     }
 
@@ -2956,7 +3156,7 @@ async function refreshScheduledDates() {
     const { startISO, endISO } = resolveScheduleDateRange(row, rawStartISO, rawEndISO);
     if (!startISO) return;
 
-    const record = formatBookingRecord(row);
+    const record = formatBookingRecord(row, startISO, endISO);
     const spanDates = expandDateRange(startISO, endISO);
 
     spanDates.forEach((cleanDate) => {
@@ -2978,6 +3178,7 @@ function setupBookingScheduleForm() {
 
   const startInput = document.getElementById('bookingStartDateInput');
   const endInput = document.getElementById('bookingEndDateInput');
+  const cancelEditBtn = document.getElementById('btnCancelBookingEdit');
 
   if (startInput && !startInput.value) {
     startInput.value = activeBookingDate;
@@ -2987,9 +3188,18 @@ function setupBookingScheduleForm() {
     if (!endInput.value) endInput.value = startInput?.value || activeBookingDate;
   }
 
+  cancelEditBtn?.addEventListener('click', () => {
+    resetBookingScheduleFormState(activeBookingDate);
+    showToast('Mode edit jadwal booking dibatalkan.');
+  });
+
   startInput?.addEventListener('change', () => {
     if (!startInput.value) return;
     activeBookingDate = startInput.value;
+    const parsedStart = parseISODate(startInput.value);
+    if (parsedStart) {
+      calendarCursorDate = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), 1);
+    }
     if (endInput) {
       endInput.min = startInput.value;
       if (!endInput.value || endInput.value < startInput.value) {
@@ -3053,6 +3263,45 @@ function setupBookingScheduleForm() {
     if (submitBtn) submitBtn.disabled = true;
 
     try {
+      const wasEditing = Boolean(editingBookingId);
+
+      if (wasEditing) {
+        let { error } = await supabaseClient
+          .from('schedules')
+          .update(payload)
+          .eq('id', editingBookingId);
+
+        if (error) {
+          const fallbackPayload = {
+            trip_date: startDate,
+            notes: `${formatted.detailLabel} | Jadwal: ${durationText}`,
+            route_or_unit: `${fleetUnit} (${pickup} -> ${destination}) • ${durationText}`
+          };
+          const retry = await supabaseClient
+            .from('schedules')
+            .update(fallbackPayload)
+            .eq('id', editingBookingId);
+          error = retry.error;
+        }
+
+        if (error) {
+          console.error('Gagal memperbarui jadwal:', error);
+          showToast(`Gagal memperbarui jadwal: ${error.message}`);
+          return;
+        }
+
+        resetBookingScheduleFormState(startDate);
+        activeBookingDate = startDate;
+        const parsedStart = parseISODate(startDate);
+        if (parsedStart) {
+          calendarCursorDate = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), 1);
+        }
+        await refreshScheduledDates();
+        navigateToRoute('dashboard');
+        showToast('Perubahan jadwal booking berhasil disimpan!');
+        return;
+      }
+
       let { error } = await supabaseClient
         .from('schedules')
         .insert([payload]);
@@ -3075,9 +3324,12 @@ function setupBookingScheduleForm() {
         return;
       }
 
-      form.reset();
+      resetBookingScheduleFormState(startDate);
       activeBookingDate = startDate;
-      if (startInput) startInput.value = startDate;
+      const parsedStart = parseISODate(startDate);
+      if (parsedStart) {
+        calendarCursorDate = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), 1);
+      }
       if (endInput) {
         endInput.min = startDate;
         endInput.value = endDate;
@@ -3092,6 +3344,8 @@ function setupBookingScheduleForm() {
 
 function initDashboardLiveCalendar() {
   ensureBookingDetailPopup();
+  setupCalendarEventDelegation();
+  setupCalendarMonthNavigation();
   renderAllCalendars();
   setupBookingScheduleForm();
   refreshScheduledDates();
@@ -3135,6 +3389,8 @@ async function startAuthenticatedApp() {
     populateSettingsForm();
     resetInvoiceForm();
     resetCreatorForm();
+    setupCalendarEventDelegation();
+    setupCalendarMonthNavigation();
     await refreshScheduledDates();
   }
 
@@ -3155,6 +3411,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   ensureBookingDetailPopup();
+  setupCalendarEventDelegation();
+  setupCalendarMonthNavigation();
   renderAllCalendars();
   setupBookingScheduleForm();
 
