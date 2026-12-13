@@ -130,6 +130,209 @@
     .auth-info-box strong {
       color: #0F2342;
     }
+
+    /* ==================== KPI CARD INTERAKTIF & POPUP RINCIAN ==================== */
+    #view-dashboard .kpi-card {
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+
+    #view-dashboard .kpi-card:focus-visible {
+      outline: 2px solid #C59B27;
+      outline-offset: 2px;
+    }
+
+    #view-dashboard .kpi-card::after {
+      content: 'Klik untuk rincian →';
+      display: block;
+      margin-top: 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #A8811B;
+      opacity: 0.85;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #view-dashboard .kpi-card:hover::after {
+      opacity: 1;
+      transform: translateX(3px);
+    }
+
+    .kpi-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-mini-stat {
+      background: #F4F7FB;
+      border: 1px solid #DCE4EE;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi-mini-stat span {
+      display: block;
+      font-size: 0.7rem;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    .kpi-mini-stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #0B192C;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-detail-row {
+      border: 1px solid #DCE4EE;
+      border-left: 3.5px solid #C59B27;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kpi-detail-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .kpi-detail-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0B192C;
+    }
+
+    .kpi-detail-sub {
+      font-size: 0.76rem;
+      color: #64748B;
+    }
+
+    .kpi-detail-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .kpi-detail-amount {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #0B192C;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== PICKER BULAN & TAHUN PADA KALENDER ==================== */
+    .js-calendar-month.booking-month-label {
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .js-calendar-month.booking-month-label:hover {
+      background-color: #FEF3C7;
+      box-shadow: 0 0 0 2px rgba(197, 155, 39, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .js-calendar-month.booking-month-label::after {
+      content: '▾';
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+
+    .month-picker-popover {
+      position: fixed;
+      z-index: 10050;
+      width: 276px;
+      background: #FFFFFF;
+      border: 1px solid #DCE4EE;
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(11, 25, 44, 0.18);
+      padding: 14px;
+      display: none;
+    }
+
+    .month-picker-popover.active {
+      display: block;
+    }
+
+    .month-picker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .month-picker-year {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0B192C;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .month-picker-nav-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #DCE4EE;
+      background: #F8FAFC;
+      color: #0B192C;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .month-picker-nav-btn:hover {
+      background: #FEF3C7;
+      border-color: #E5C158;
+    }
+
+    .month-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .month-picker-item {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: #F4F7FB;
+      color: #0F2342;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .month-picker-item:hover {
+      background: #FEF3C7;
+      border-color: #E5C158;
+    }
+
+    .month-picker-item.is-selected {
+      background: #0F2342;
+      color: #FFFFFF;
+      border-color: #0F2342;
+    }
   </style>
 </head>
 <body>
@@ -138,7 +341,7 @@
   <div id="auth-screen" style="position:fixed; inset:0; z-index:10000; background:linear-gradient(135deg, #071120 0%, #0F2342 100%); display:flex; align-items:center; justify-content:center; padding:20px;">
     <div class="panel-card auth-card">
       <div class="auth-brand-header">
-        <img src="assets/logo.png" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
+        <img src="assets/logo.PNG" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
         <h2 class="auth-title">VIKENSA TRANS</h2>
         <p class="auth-subtitle">Login Sistem Administrasi Invoice, Kwitansi &amp; Armada</p>
       </div>
@@ -206,7 +409,7 @@
       <div class="sidebar-header">
         <div class="brand-card">
           <img
-            src="assets/logo.png"
+            src="assets/logo.PNG"
             alt="Logo Vikensa Trans"
             class="brand-logo"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
@@ -432,7 +635,7 @@
             <div class="booking-card-header">
               <div>
                 <h3>Kalender Jadwal Booking</h3>
-                <p>Klik tanggal untuk melihat pop up detail jadwal booking armada</p>
+                <p>Klik tanggal untuk melihat pop up detail jadwal booking armada atau klik bulan untuk melompat langsung</p>
               </div>
               <div class="calendar-nav-controls">
                 <button type="button" id="btn-cal-prev-month" class="icon-btn" aria-label="Bulan Sebelumnya">
@@ -553,7 +756,8 @@
                 <div class="form-group">
                   <label for="inv-unit">Pilihan Unit Armada *</label>
                   <select id="inv-unit" class="form-control" required>
-                    <option value="Toyota Hiace Commuter 14 Seat">Toyota Hiace Commuter 14 Seat</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
                     <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
                     <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
                   </select>
@@ -574,6 +778,9 @@
                   <i data-lucide="calendar-check-2"></i>
                   <span>Jadwal Otomatis: <strong id="inv-auto-duration-badge">1 Hari (-)</strong></span>
                 </div>
+
+                <div id="invAvailableFleetBox" style="margin-top: 8px;"></div>
+                <div id="invConflictAlert" style="display:none; margin-top: 8px;"></div>
 
                 <div class="form-group">
                   <label for="inv-route">Rute Perjalanan (Penjemputan — Tujuan) *</label>
@@ -643,7 +850,7 @@
                 <div class="receipt-header">
                   <div class="receipt-brand">
                     <img
-                      src="assets/logo.png"
+                      src="assets/logo.PNG"
                       alt="Vikensa Trans"
                       class="receipt-logo"
                       crossorigin="anonymous"
@@ -685,7 +892,7 @@
                     <tbody>
                       <tr>
                         <td>
-                          <strong id="inv-prev-unit">Toyota Hiace Commuter 14 Seat</strong>
+                          <strong id="inv-prev-unit">Toyota Hiace Commuter 14 Seat (V001)</strong>
                           <div class="invoice-item-sub">
                             <span>Rute: <strong id="inv-prev-route">-</strong></span> •
                             <span>Jadwal: <strong id="inv-prev-duration">-</strong></span>
@@ -850,7 +1057,8 @@
                 <div class="form-group">
                   <label for="inp-unit">Pilihan Unit Armada *</label>
                   <select id="inp-unit" class="form-control" required>
-                    <option value="Toyota Hiace Commuter 14 Seat">Toyota Hiace Commuter 14 Seat</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
                     <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
                     <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
                   </select>
@@ -949,7 +1157,7 @@
                 <div class="receipt-header">
                   <div class="receipt-brand">
                     <img
-                      src="assets/logo.png"
+                      src="assets/logo.PNG"
                       alt="Vikensa Trans"
                       class="receipt-logo"
                       crossorigin="anonymous"
@@ -992,7 +1200,7 @@
                     <span class="receipt-field-label">Untuk Pembayaran</span>
                     <span class="receipt-field-sep">:</span>
                     <div class="receipt-field-val">
-                      <strong id="prev-unit">Toyota Hiace Commuter 14 Seat</strong>
+                      <strong id="prev-unit">Toyota Hiace Commuter 14 Seat (V001)</strong>
                       <div class="receipt-detail-list">
                         <span><strong>Rute:</strong> <span id="prev-route">-</span></span>
                         <span><strong>Jadwal:</strong> <span id="prev-duration">-</span></span>
@@ -1365,6 +1573,9 @@
                 </div>
               </div>
 
+              <div id="bookingAvailableFleetBox" style="margin-top: 8px;"></div>
+              <div id="bookingConflictAlert" style="display:none; margin-top: 8px;"></div>
+
               <button type="submit" class="btn-primary">Simpan Jadwal Booking</button>
             </form>
           </div>
@@ -1513,6 +1724,34 @@
     </div>
   </div>
 
+  <!-- ==================== POP UP RINCIAN KARTU KPI DASHBOARD ==================== -->
+  <div id="kpiDetailPopup" class="booking-popup-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="kpiPopupTitle">
+    <div class="booking-popup-card" style="max-width: 620px;">
+      <div class="booking-popup-header">
+        <div>
+          <span id="kpiPopupBadge" class="booking-popup-badge">Rincian Ringkasan</span>
+          <h4 id="kpiPopupTitle" class="booking-popup-title">-</h4>
+        </div>
+        <button type="button" id="kpiPopupCloseBtn" class="booking-popup-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="kpiPopupBody" class="booking-popup-body"></div>
+      <div class="booking-popup-footer">
+        <button type="button" id="kpiPopupActionBtn" class="btn-primary">Buka Halaman Terkait</button>
+        <button type="button" id="kpiPopupDoneBtn" class="btn-secondary">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POP OVER PICKER BULAN & TAHUN KALENDER ==================== -->
+  <div id="calendarMonthPickerPopover" class="month-picker-popover no-print" role="dialog" aria-label="Pilih Bulan dan Tahun">
+    <div class="month-picker-header">
+      <button type="button" id="mpPrevYearBtn" class="month-picker-nav-btn" aria-label="Tahun Sebelumnya">&lsaquo;</button>
+      <span id="mpYearLabel" class="month-picker-year">2027</span>
+      <button type="button" id="mpNextYearBtn" class="month-picker-nav-btn" aria-label="Tahun Berikutnya">&rsaquo;</button>
+    </div>
+    <div id="mpMonthGrid" class="month-picker-grid"></div>
+  </div>
+
   <!-- AREA KHUSUS CETAK / PRINT -->
   <div id="print-mount" class="print-only"></div>
 
@@ -1534,6 +1773,479 @@
             window.lucide.createIcons();
           }
         }
+      });
+    })();
+  </script>
+  <script>
+    (function initKpiDetailPopups() {
+      const popup = document.getElementById('kpiDetailPopup');
+      const titleEl = document.getElementById('kpiPopupTitle');
+      const badgeEl = document.getElementById('kpiPopupBadge');
+      const bodyEl = document.getElementById('kpiPopupBody');
+      const closeBtn = document.getElementById('kpiPopupCloseBtn');
+      const doneBtn = document.getElementById('kpiPopupDoneBtn');
+      const actionBtn = document.getElementById('kpiPopupActionBtn');
+
+      if (!popup || !titleEl || !badgeEl || !bodyEl) return;
+
+      let currentTargetRoute = 'dashboard';
+
+      const formatRupiah = (num) => {
+        const n = Number(num) || 0;
+        return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+      };
+
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      function getCollection(candidates, fallbackRowSelector) {
+        for (const key of candidates) {
+          if (Array.isArray(window[key])) return window[key];
+          try {
+            const val = eval(key); // eslint-disable-line no-eval
+            if (Array.isArray(val)) return val;
+          } catch (_) {
+            // abaikan jika belum ada di scope tersebut
+          }
+        }
+        if (fallbackRowSelector) {
+          return Array.from(document.querySelectorAll(fallbackRowSelector)).map((tr) => {
+            const cells = Array.from(tr.querySelectorAll('td')).map((td) => td.textContent.trim());
+            return {
+              code: cells[0] || '-',
+              client: cells[1] || '-',
+              unitRoute: cells[2] || '-',
+              date: cells[3] || '-',
+              amountText: cells[4] || 'Rp 0',
+              statusText: cells[5] || '-',
+            };
+          });
+        }
+        return [];
+      }
+
+      function navigateRoute(routeName) {
+        const navBtn = document.querySelector(`.nav-item[data-route="${routeName}"]`);
+        if (navBtn) {
+          navBtn.click();
+          return;
+        }
+        const triggerBtn = document.querySelector(`[data-route-trigger="${routeName}"]`);
+        if (triggerBtn) triggerBtn.click();
+      }
+
+      function openKpiPopup(type) {
+        const receipts = getCollection(
+          ['receipts', 'state.receipts', 'appState.receipts', 'data.receipts'],
+          '#history-table-tbody tr, #recent-transactions-tbody tr'
+        );
+        const invoices = getCollection(
+          ['invoices', 'state.invoices', 'appState.invoices', 'data.invoices'],
+          '#invoice-table-tbody tr'
+        );
+        const maintenances = getCollection(
+          ['maintenances', 'maintenanceLogs', 'state.maintenances', 'appState.maintenances'],
+          '#maintenance-table-tbody tr'
+        );
+
+        let html = '';
+
+        if (type === 'receipts') {
+          currentTargetRoute = 'history';
+          badgeEl.textContent = 'Rincian Pembayaran';
+          titleEl.textContent = 'Rincian Total Kwitansi';
+          actionBtn.textContent = 'Lihat Semua Kwitansi';
+
+          const totalCount = receipts.length;
+          const paidItems = receipts.filter((r) => {
+            const s = String(r.status || r.statusText || '').toLowerCase();
+            return s.includes('paid') || s.includes('lunas');
+          });
+          const totalPaid = receipts.reduce((sum, r) => sum + (Number(r.paid_amount ?? r.paidAmount ?? 0) || 0), 0);
+
+          html += `
+            <div class="kpi-summary-strip">
+              <div class="kpi-mini-stat"><span>Total Dokumen</span><strong>${totalCount} Kwitansi</strong></div>
+              <div class="kpi-mini-stat"><span>Status Lunas</span><strong>${paidItems.length} Lunas</strong></div>
+              <div class="kpi-mini-stat"><span>Total Uang Masuk</span><strong>${totalPaid > 0 ? formatRupiah(totalPaid) : escapeHtml(document.getElementById('stat-total-revenue')?.textContent || 'Rp 0')}</strong></div>
+            </div>
+          `;
+
+          if (!receipts.length) {
+            html += `<div class="booking-popup-empty">Belum ada data kwitansi tercatat.</div>`;
+          } else {
+            html += receipts.slice(0, 8).map((r) => {
+              const no = escapeHtml(r.receipt_no || r.receiptNo || r.code || '-');
+              const client = escapeHtml(r.client_name || r.clientName || r.client || '-');
+              const unit = escapeHtml(r.unit || r.unitRoute || '-');
+              const route = escapeHtml(r.route || '');
+              const nominal = r.paid_amount != null || r.paidAmount != null
+                ? formatRupiah(r.paid_amount ?? r.paidAmount)
+                : escapeHtml(r.amountText || 'Rp 0');
+              const st = escapeHtml(r.statusText || r.status || '-');
+              return `
+                <div class="kpi-detail-row">
+                  <div class="kpi-detail-main">
+                    <span class="kpi-detail-title">${no} • ${client}</span>
+                    <span class="kpi-detail-sub">${unit}${route ? ' — ' + route : ''}</span>
+                  </div>
+                  <div class="kpi-detail-right">
+                    <div class="kpi-detail-amount">${nominal}</div>
+                    <span class="kpi-detail-sub">${st}</span>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else if (type === 'invoices') {
+          currentTargetRoute = 'invoice-history';
+          badgeEl.textContent = 'Rincian Tagihan';
+          titleEl.textContent = 'Rincian Total Invoice';
+          actionBtn.textContent = 'Lihat Riwayat Invoice';
+
+          const unpaidCount = invoices.filter((i) => {
+            const s = String(i.status || i.statusText || '').toLowerCase();
+            return s.includes('unpaid') || s.includes('belum') || s.includes('dp');
+          }).length;
+          const totalInvoiceNominal = invoices.reduce((sum, i) => {
+            const rental = Number(i.rental_fee ?? i.rentalFee ?? 0) || 0;
+            const extra = Number(i.extra_fee ?? i.extraFee ?? 0) || 0;
+            const total = Number(i.total_amount ?? i.totalAmount ?? (rental + extra)) || 0;
+            return sum + total;
+          }, 0);
+
+          html += `
+            <div class="kpi-summary-strip">
+              <div class="kpi-mini-stat"><span>Total Invoice</span><strong>${invoices.length} Faktur</strong></div>
+              <div class="kpi-mini-stat"><span>Belum Lunas / DP</span><strong>${unpaidCount} Tagihan</strong></div>
+              <div class="kpi-mini-stat"><span>Nilai Tagihan</span><strong>${formatRupiah(totalInvoiceNominal)}</strong></div>
+            </div>
+          `;
+
+          if (!invoices.length) {
+            html += `<div class="booking-popup-empty">Belum ada faktur invoice yang diterbitkan.</div>`;
+          } else {
+            html += invoices.slice(0, 8).map((inv) => {
+              const no = escapeHtml(inv.invoice_number || inv.invoiceNumber || inv.code || '-');
+              const client = escapeHtml(inv.client_name || inv.clientName || inv.client || '-');
+              const unit = escapeHtml(inv.unit || inv.unitRoute || '-');
+              const due = escapeHtml(inv.due_date || inv.dueDate || inv.date || '-');
+              const total = inv.total_amount != null || inv.rental_fee != null
+                ? formatRupiah((Number(inv.total_amount ?? ((Number(inv.rental_fee || 0) + Number(inv.extra_fee || 0))))) || 0)
+                : escapeHtml(inv.amountText || 'Rp 0');
+              const st = escapeHtml(inv.statusText || inv.status || '-');
+              return `
+                <div class="kpi-detail-row">
+                  <div class="kpi-detail-main">
+                    <span class="kpi-detail-title">${no} • ${client}</span>
+                    <span class="kpi-detail-sub">${unit} • Tempo: ${due}</span>
+                  </div>
+                  <div class="kpi-detail-right">
+                    <div class="kpi-detail-amount">${total}</div>
+                    <span class="kpi-detail-sub">${st}</span>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else if (type === 'revenue') {
+          currentTargetRoute = 'history';
+          badgeEl.textContent = 'Rincian Keuangan';
+          titleEl.textContent = 'Rincian Pendapatan Masuk';
+          actionBtn.textContent = 'Buka Riwayat Kwitansi';
+
+          const revenueText = document.getElementById('stat-total-revenue')?.textContent?.trim() || 'Rp 0';
+          const receivableFoot = document.getElementById('stat-receivable-foot')?.textContent?.trim() || 'Sisa piutang belum lunas: Rp 0';
+
+          const byMethod = receipts.reduce((acc, r) => {
+            const method = r.payment_method || r.paymentMethod || 'Lainnya';
+            const val = Number(r.paid_amount ?? r.paidAmount ?? 0) || 0;
+            acc[method] = (acc[method] || 0) + val;
+            return acc;
+          }, {});
+
+          const methodRows = Object.entries(byMethod).filter(([, val]) => val > 0);
+
+          html += `
+            <div class="kpi-summary-strip">
+              <div class="kpi-mini-stat"><span>Pendapatan Masuk</span><strong>${escapeHtml(revenueText)}</strong></div>
+              <div class="kpi-mini-stat"><span>Sumber Transaksi</span><strong>${receipts.length} Kwitansi</strong></div>
+            </div>
+            <div class="booking-popup-item">
+              <div class="booking-popup-customer">Status Piutang</div>
+              <div class="booking-popup-meta"><span>${escapeHtml(receivableFoot)}</span></div>
+            </div>
+          `;
+
+          if (methodRows.length) {
+            html += methodRows.map(([method, val]) => `
+              <div class="kpi-detail-row">
+                <div class="kpi-detail-main">
+                  <span class="kpi-detail-title">Metode: ${escapeHtml(method)}</span>
+                  <span class="kpi-detail-sub">Akumulasi pembayaran masuk tercatat</span>
+                </div>
+                <div class="kpi-detail-right">
+                  <div class="kpi-detail-amount">${formatRupiah(val)}</div>
+                </div>
+              </div>
+            `).join('');
+          }
+        } else if (type === 'maintenance') {
+          currentTargetRoute = 'maintenance';
+          badgeEl.textContent = 'Rincian Operasional Unit';
+          titleEl.textContent = 'Rincian Biaya Servis Armada';
+          actionBtn.textContent = 'Kelola Perawatan Armada';
+
+          const maintCostText = document.getElementById('stat-total-maint-cost')?.textContent?.trim() || 'Rp 0';
+
+          html += `
+            <div class="kpi-summary-strip">
+              <div class="kpi-mini-stat"><span>Total Biaya Servis</span><strong>${escapeHtml(maintCostText)}</strong></div>
+              <div class="kpi-mini-stat"><span>Catatan Perawatan</span><strong>${maintenances.length} Item</strong></div>
+            </div>
+          `;
+
+          if (!maintenances.length) {
+            html += `<div class="booking-popup-empty">Belum ada catatan servis armada.</div>`;
+          } else {
+            html += maintenances.slice(0, 8).map((m) => {
+              const unit = escapeHtml(m.unit || m.code || '-');
+              const mType = escapeHtml(m.type || m.service_type || m.client || 'Perawatan Rutin');
+              const date = escapeHtml(m.date || '-');
+              const nextKm = m.next_km ?? m.nextKm;
+              const cost = m.cost != null ? formatRupiah(m.cost) : escapeHtml(m.amountText || 'Rp 0');
+              return `
+                <div class="kpi-detail-row">
+                  <div class="kpi-detail-main">
+                    <span class="kpi-detail-title">${unit}</span>
+                    <span class="kpi-detail-sub">${mType} • ${date}${nextKm ? ' • Target ' + Number(nextKm).toLocaleString('id-ID') + ' KM' : ''}</span>
+                  </div>
+                  <div class="kpi-detail-right">
+                    <div class="kpi-detail-amount">${cost}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        bodyEl.innerHTML = html;
+        popup.classList.add('active');
+      }
+
+      function closeKpiPopup() {
+        popup.classList.remove('active');
+      }
+
+      const kpiCards = Array.from(document.querySelectorAll('#view-dashboard .kpi-card'));
+      const cardTypes = ['receipts', 'invoices', 'revenue', 'maintenance'];
+
+      kpiCards.forEach((card, idx) => {
+        const type = cardTypes[idx];
+        if (!type) return;
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.addEventListener('click', () => openKpiPopup(type));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openKpiPopup(type);
+          }
+        });
+      });
+
+      closeBtn?.addEventListener('click', closeKpiPopup);
+      doneBtn?.addEventListener('click', closeKpiPopup);
+      popup.addEventListener('click', (e) => {
+        if (e.target === popup) closeKpiPopup();
+      });
+      actionBtn?.addEventListener('click', () => {
+        const target = currentTargetRoute;
+        closeKpiPopup();
+        navigateRoute(target);
+      });
+    })();
+  </script>
+  <script>
+    (function initCalendarMonthJumpPicker() {
+      const MONTHS_ID = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+
+      const monthLabelEl = document.querySelector('.js-calendar-month.booking-month-label');
+      const prevBtn = document.getElementById('btn-cal-prev-month');
+      const nextBtn = document.getElementById('btn-cal-next-month');
+      const popover = document.getElementById('calendarMonthPickerPopover');
+      const yearLabelEl = document.getElementById('mpYearLabel');
+      const prevYearBtn = document.getElementById('mpPrevYearBtn');
+      const nextYearBtn = document.getElementById('mpNextYearBtn');
+      const gridEl = document.getElementById('mpMonthGrid');
+
+      if (!monthLabelEl || !popover || !yearLabelEl || !gridEl) return;
+
+      let currentYear = new Date().getFullYear();
+      let currentMonth = new Date().getMonth();
+      let pickerYear = currentYear;
+
+      function parseLabelDate(text) {
+        const clean = String(text || '').replace(/▾/g, '').trim();
+        const parts = clean.split(/\s+/);
+        if (parts.length >= 2) {
+          const mIdx = MONTHS_ID.findIndex((m) => m.toLowerCase() === parts[0].toLowerCase());
+          const yr = parseInt(parts[parts.length - 1], 10);
+          if (mIdx >= 0 && !Number.isNaN(yr)) {
+            return { month: mIdx, year: yr };
+          }
+        }
+        return { month: currentMonth, year: currentYear };
+      }
+
+      function syncFromLabel() {
+        const parsed = parseLabelDate(monthLabelEl.textContent);
+        currentMonth = parsed.month;
+        currentYear = parsed.year;
+        pickerYear = parsed.year;
+      }
+
+      function triggerCalendarRender(targetMonth, targetYear) {
+        monthLabelEl.textContent = `${MONTHS_ID[targetMonth]} ${targetYear}`;
+
+        const stateKeys = ['calendarDate', 'currentCalendarDate', 'activeCalDate', 'scheduleDate'];
+        for (const k of stateKeys) {
+          try {
+            const existing = window[k];
+            if (existing instanceof Date) {
+              existing.setFullYear(targetYear, targetMonth, 1);
+            }
+          } catch (_) {}
+        }
+
+        const renderFnNames = [
+          'renderScheduleCalendar',
+          'renderBookingCalendar',
+          'renderCalendar',
+          'updateCalendar'
+        ];
+        for (const fnName of renderFnNames) {
+          if (typeof window[fnName] === 'function') {
+            window[fnName](targetMonth, targetYear);
+            return;
+          }
+        }
+
+        document.dispatchEvent(new CustomEvent('vikensa:calendar-month-change', {
+          detail: { month: targetMonth, year: targetYear }
+        }));
+      }
+
+      function renderMonthGrid() {
+        yearLabelEl.textContent = String(pickerYear);
+        gridEl.innerHTML = MONTHS_ID.map((name, idx) => {
+          const isSelected = idx === currentMonth && pickerYear === currentYear;
+          return `
+            <button
+              type="button"
+              class="month-picker-item ${isSelected ? 'is-selected' : ''}"
+              data-month-index="${idx}"
+            >
+              ${name.slice(0, 3)}
+            </button>
+          `;
+        }).join('');
+
+        gridEl.querySelectorAll('.month-picker-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const selectedMonth = Number(btn.getAttribute('data-month-index'));
+            currentMonth = selectedMonth;
+            currentYear = pickerYear;
+            triggerCalendarRender(currentMonth, currentYear);
+            closePopover();
+          });
+        });
+      }
+
+      function positionPopover() {
+        const rect = monthLabelEl.getBoundingClientRect();
+        const popWidth = 276;
+        const left = Math.min(
+          Math.max(12, rect.left + rect.width / 2 - popWidth / 2),
+          window.innerWidth - popWidth - 12
+        );
+        const top = Math.min(rect.bottom + 8, window.innerHeight - 230);
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+      }
+
+      function openPopover() {
+        syncFromLabel();
+        renderMonthGrid();
+        positionPopover();
+        popover.classList.add('active');
+      }
+
+      function closePopover() {
+        popover.classList.remove('active');
+      }
+
+      monthLabelEl.setAttribute('role', 'button');
+      monthLabelEl.setAttribute('tabindex', '0');
+      monthLabelEl.setAttribute('title', 'Klik untuk langsung pilih bulan & tahun');
+
+      monthLabelEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (popover.classList.contains('active')) {
+          closePopover();
+        } else {
+          openPopover();
+        }
+      });
+
+      monthLabelEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPopover();
+        }
+      });
+
+      prevYearBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickerYear -= 1;
+        renderMonthGrid();
+      });
+
+      nextYearBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickerYear += 1;
+        renderMonthGrid();
+      });
+
+      prevBtn?.addEventListener('click', () => {
+        setTimeout(syncFromLabel, 0);
+        closePopover();
+      });
+
+      nextBtn?.addEventListener('click', () => {
+        setTimeout(syncFromLabel, 0);
+        closePopover();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!popover.contains(e.target) && e.target !== monthLabelEl) {
+          closePopover();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePopover();
+      });
+
+      window.addEventListener('resize', () => {
+        if (popover.classList.contains('active')) positionPopover();
       });
     })();
   </script>

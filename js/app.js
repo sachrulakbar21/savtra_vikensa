@@ -1,6 +1,6 @@
 /**
-- VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
-- Cloud Database & Auth Powered by Supabase
+ * VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
+ * Cloud Database & Auth Powered by Supabase
  */
 
 'use strict';
@@ -1508,6 +1508,7 @@ function resetInvoiceForm() {
   document.getElementById('inv-status').value = 'unpaid';
   setInvoiceEditModeUI(false);
   syncInvoiceLivePreview();
+  evaluateInvoiceUnitConflict();
 }
 
 window.editInvoice = function (invoiceId) {
@@ -1544,6 +1545,7 @@ window.editInvoice = function (invoiceId) {
 
   setInvoiceEditModeUI(true, item.invoiceNumber);
   syncInvoiceLivePreview();
+  evaluateInvoiceUnitConflict();
 };
 
 window.convertInvoiceToReceipt = function (invoiceId) {
@@ -1622,6 +1624,7 @@ function initInvoiceForm() {
       }
     }
     syncInvoiceLivePreview();
+    evaluateInvoiceUnitConflict();
   });
 
   endDateInput?.addEventListener('change', () => {
@@ -1629,11 +1632,18 @@ function initInvoiceForm() {
       endDateInput.value = startDateInput.value;
     }
     syncInvoiceLivePreview();
+    evaluateInvoiceUnitConflict();
   });
 
   form.querySelectorAll('input, select').forEach((el) => {
-    el.addEventListener('input', syncInvoiceLivePreview);
-    el.addEventListener('change', syncInvoiceLivePreview);
+    el.addEventListener('input', () => {
+      syncInvoiceLivePreview();
+      evaluateInvoiceUnitConflict();
+    });
+    el.addEventListener('change', () => {
+      syncInvoiceLivePreview();
+      evaluateInvoiceUnitConflict();
+    });
   });
 
   document.getElementById('btn-inv-reset')?.addEventListener('click', () => {
@@ -2398,9 +2408,13 @@ function navigateToRoute(routeKey) {
     if (!editingBookingId) {
       syncScheduleDateInputs(activeBookingDate);
     }
+    evaluateBookingFormConflicts();
   }
   if (routeKey === 'create-receipt') syncLivePreview();
-  if (routeKey === 'create-invoice') syncInvoiceLivePreview();
+  if (routeKey === 'create-invoice') {
+    syncInvoiceLivePreview();
+    evaluateInvoiceUnitConflict();
+  }
   if (routeKey === 'maintenance') {
     renderFleetReminders();
     renderMaintenanceTable();
@@ -2492,7 +2506,7 @@ document.getElementById('fleet-reminder-grid')?.addEventListener('click', (event
 });
 
 // ============================================================================
-// 13. KALENDER BOOKING REALTIME, NAVIGASI BULAN, POP UP DETAIL, EDIT & HAPUS
+// 13. KALENDER BOOKING REALTIME, NAVIGASI BULAN, CEK BENTROK & POP UP DETAIL
 // ============================================================================
 let scheduledDatesSet = new Set();
 let schedulesByDateMap = new Map();
@@ -2502,6 +2516,7 @@ let scheduleChannelSubscribed = false;
 let editingBookingId = null;
 let calendarDelegationBound = false;
 let popupControlsBound = false;
+let monthPickerEventBound = false;
 
 function getLocalDateString(dateObj) {
   const y = dateObj.getFullYear();
@@ -2690,6 +2705,198 @@ function expandDateRange(startISO, endISO) {
   return dates;
 }
 
+// --- Cek Bentrok Jadwal Armada & Daftar Armada Tersedia ---
+function findScheduleConflicts(startISO, endISO, selectedUnits = [], ignoreScheduleId = null) {
+  const units = Array.isArray(selectedUnits)
+    ? selectedUnits.map((u) => String(u).trim()).filter(Boolean)
+    : [String(selectedUnits || '').trim()].filter(Boolean);
+
+  if (!startISO || units.length === 0) return [];
+
+  const rangeDates = expandDateRange(startISO, endISO || startISO);
+  const conflictMap = new Map();
+
+  rangeDates.forEach((dateStr) => {
+    const dayEntries = schedulesByDateMap.get(dateStr) || [];
+    dayEntries.forEach((entry) => {
+      if (ignoreScheduleId && String(entry.id) === String(ignoreScheduleId)) {
+        return;
+      }
+
+      const bookedUnits = String(entry.unit || '')
+        .split(',')
+        .map((u) => u.trim())
+        .filter(Boolean);
+
+      const overlappingUnits = units.filter((u) => bookedUnits.includes(u));
+      if (overlappingUnits.length === 0) return;
+
+      const key = `${entry.id ?? dateStr}-${overlappingUnits.join('|')}`;
+      if (!conflictMap.has(key)) {
+        conflictMap.set(key, {
+          scheduleId: entry.id,
+          units: overlappingUnits,
+          customer: entry.customer || 'Booking Lain',
+          dates: [dateStr],
+          startDate: entry.startDate || dateStr,
+          endDate: entry.endDate || entry.startDate || dateStr
+        });
+      } else {
+        const existing = conflictMap.get(key);
+        if (!existing.dates.includes(dateStr)) {
+          existing.dates.push(dateStr);
+        }
+      }
+    });
+  });
+
+  return Array.from(conflictMap.values());
+}
+
+function getFleetAvailabilityForRange(startISO, endISO, ignoreScheduleId = null) {
+  const cleanStart = startISO || activeBookingDate;
+  const rawEnd = endISO || cleanStart;
+  const cleanEnd = rawEnd < cleanStart ? cleanStart : rawEnd;
+
+  return FLEET_UNITS.map((unitName) => {
+    const conflicts = findScheduleConflicts(cleanStart, cleanEnd, [unitName], ignoreScheduleId);
+    const isAvailable = conflicts.length === 0;
+    const bookedBy = conflicts.map((c) => {
+      const dateLabel = c.dates.length > 1
+        ? `${formatShortDateID(c.dates[0])}–${formatShortDateID(c.dates[c.dates.length - 1])}`
+        : formatShortDateID(c.dates[0]);
+      return `${c.customer} (${dateLabel})`;
+    });
+
+    return {
+      unit: unitName,
+      available: isAvailable,
+      bookedBy
+    };
+  });
+}
+
+function renderAvailableFleetBox(containerId, startISO, endISO, ignoreScheduleId = null) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+
+  if (!startISO) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const list = getFleetAvailabilityForRange(startISO, endISO || startISO, ignoreScheduleId);
+  const availableCount = list.filter((item) => item.available).length;
+
+  const chipsHtml = list
+    .map((item) => {
+      if (item.available) {
+        return `
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:0.75rem; font-weight:600; background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0;">
+            <span>●</span>
+            <span>${escapeHTMLText(item.unit)} — Tersedia</span>
+          </span>
+        `;
+      }
+      return `
+        <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:0.75rem; font-weight:600; background:#FEF2F2; color:#991B1B; border:1px solid #FECACA;" title="${escapeHTMLText(item.bookedBy.join(', '))}">
+          <span>●</span>
+          <span>${escapeHTMLText(item.unit)} — Terpakai (${escapeHTMLText(item.bookedBy.join(', '))})</span>
+        </span>
+      `;
+    })
+    .join('');
+
+  box.innerHTML = `
+    <div style="padding:10px 12px; border-radius:10px; border:1px solid #E2E8F0; background:#F8FAFC;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:0.78rem; color:#334155;">
+        <strong>Status Armada (${availableCount}/${list.length} Tersedia)</strong>
+        <span style="color:#64748B;">${escapeHTMLText(buildAutoScheduleText(startISO, endISO || startISO))}</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        ${chipsHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderScheduleConflictAlert(containerId, conflicts) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+
+  if (!conflicts || conflicts.length === 0) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const itemsHtml = conflicts
+    .map((c) => {
+      const dateSummary = c.dates.length > 1
+        ? `${formatShortDateID(c.dates[0])} s/d ${formatShortDateID(c.dates[c.dates.length - 1])} (${c.dates.length} hari)`
+        : formatShortDateID(c.dates[0]);
+
+      return `
+        <li>
+          <strong>${escapeHTMLText(c.units.join(', '))}</strong> sudah terjadwal untuk
+          <strong>${escapeHTMLText(c.customer)}</strong> pada <span>${escapeHTMLText(dateSummary)}</span>.
+        </li>
+      `;
+    })
+    .join('');
+
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="padding:10px 12px; border-radius:8px; border:1px solid #F59E0B; background:#FFFBEB; color:#92400E; font-size:0.8rem;">
+      <div style="font-weight:700; margin-bottom:4px;">Peringatan Bentrok Jadwal Armada:</div>
+      <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:2px;">
+        ${itemsHtml}
+      </ul>
+    </div>
+  `;
+}
+
+function evaluateBookingFormConflicts() {
+  const form = document.getElementById('bookingScheduleForm');
+  const startInput = document.getElementById('bookingStartDateInput');
+  const endInput = document.getElementById('bookingEndDateInput');
+  const submitBtn = form?.querySelector('button[type="submit"]');
+  if (!form || !startInput) return [];
+
+  const startDate = startInput.value || activeBookingDate;
+  const rawEndDate = endInput?.value || startDate;
+  const endDate = rawEndDate < startDate ? startDate : rawEndDate;
+  const selectedUnits = Array.from(form.querySelectorAll('input[name="fleet_units"]:checked'))
+    .map((cb) => cb.value.trim())
+    .filter(Boolean);
+
+  renderAvailableFleetBox('bookingAvailableFleetBox', startDate, endDate, editingBookingId);
+
+  const conflicts = findScheduleConflicts(startDate, endDate, selectedUnits, editingBookingId);
+  renderScheduleConflictAlert('bookingConflictAlert', conflicts);
+
+  if (submitBtn) {
+    const isBlocked = conflicts.length > 0;
+    submitBtn.disabled = isBlocked;
+    submitBtn.style.opacity = isBlocked ? '0.5' : '1';
+    submitBtn.style.cursor = isBlocked ? 'not-allowed' : 'pointer';
+  }
+
+  return conflicts;
+}
+
+function evaluateInvoiceUnitConflict() {
+  const startDate = document.getElementById('inv-start-date')?.value;
+  const rawEndDate = document.getElementById('inv-end-date')?.value || startDate;
+  const endDate = rawEndDate < startDate ? startDate : rawEndDate;
+  const unit = document.getElementById('inv-unit')?.value;
+
+  renderAvailableFleetBox('invAvailableFleetBox', startDate, endDate, null);
+
+  const conflicts = findScheduleConflicts(startDate, endDate, unit ? [unit] : [], null);
+  renderScheduleConflictAlert('invConflictAlert', conflicts);
+}
+
 function setBookingEditBannerUI(isEditing, infoText = '') {
   const banner = document.getElementById('bookingEditBanner');
   const labelEl = document.getElementById('bookingEditLabel');
@@ -2719,6 +2926,7 @@ function resetBookingScheduleFormState(targetDate = activeBookingDate) {
     endInput.min = cleanDate;
     endInput.value = cleanDate;
   }
+  evaluateBookingFormConflicts();
 }
 
 function findScheduleRecordById(scheduleId, dateStr = '') {
@@ -2797,6 +3005,7 @@ window.startEditBookingSchedule = function (scheduleId, dateStr = activeBookingD
     window.lucide.createIcons();
   }
 
+  evaluateBookingFormConflicts();
   customerInput?.focus();
   showToast('Mode edit jadwal aktif. Ubah data lalu klik Simpan Perubahan Jadwal.');
 };
@@ -2825,6 +3034,8 @@ window.deleteBookingSchedule = async function (scheduleId, dateStr = activeBooki
   }
 
   await refreshScheduledDates();
+  evaluateBookingFormConflicts();
+  evaluateInvoiceUnitConflict();
 
   const remaining = schedulesByDateMap.get(dateStr) || [];
   if (remaining.length > 0) {
@@ -2975,6 +3186,7 @@ function handleCalendarDateSelection(dateStr, shouldOpenPopup = true) {
       endInput.min = dateStr;
       if (!endInput.value || endInput.value < dateStr) endInput.value = dateStr;
     }
+    evaluateBookingFormConflicts();
   }
 
   document.querySelectorAll('.cal-date-btn.is-active').forEach((el) => {
@@ -3044,16 +3256,29 @@ function renderSelectedDateDetails() {
   });
 }
 
+function setCalendarMonthYear(targetMonth, targetYear) {
+  const m = Number(targetMonth);
+  const y = Number(targetYear);
+  if (Number.isNaN(m) || Number.isNaN(y) || m < 0 || m > 11) return;
+
+  calendarCursorDate = new Date(y, m, 1);
+  renderAllCalendars(y, m);
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+window.renderScheduleCalendar = function (targetMonth, targetYear) {
+  setCalendarMonthYear(targetMonth, targetYear);
+};
+
 function shiftCalendarMonth(monthDelta) {
-  calendarCursorDate = new Date(
+  const nextDate = new Date(
     calendarCursorDate.getFullYear(),
     calendarCursorDate.getMonth() + monthDelta,
     1
   );
-  renderAllCalendars(calendarCursorDate.getFullYear(), calendarCursorDate.getMonth());
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
-  }
+  setCalendarMonthYear(nextDate.getMonth(), nextDate.getFullYear());
 }
 
 function setupCalendarMonthNavigation() {
@@ -3068,6 +3293,16 @@ function setupCalendarMonthNavigation() {
   if (nextBtn && nextBtn.dataset.bound !== 'true') {
     nextBtn.dataset.bound = 'true';
     nextBtn.addEventListener('click', () => shiftCalendarMonth(1));
+  }
+
+  if (!monthPickerEventBound) {
+    monthPickerEventBound = true;
+    document.addEventListener('vikensa:calendar-month-change', (e) => {
+      const detail = e.detail || {};
+      if (typeof detail.month === 'number' && typeof detail.year === 'number') {
+        setCalendarMonthYear(detail.month, detail.year);
+      }
+    });
   }
 }
 
@@ -3201,6 +3436,8 @@ async function refreshScheduledDates() {
   });
 
   renderAllCalendars();
+  evaluateBookingFormConflicts();
+  evaluateInvoiceUnitConflict();
 }
 
 function setupBookingScheduleForm() {
@@ -3239,13 +3476,21 @@ function setupBookingScheduleForm() {
       }
     }
     renderAllCalendars();
+    evaluateBookingFormConflicts();
   });
 
   endInput?.addEventListener('change', () => {
     if (startInput?.value && endInput?.value && endInput.value < startInput.value) {
       endInput.value = startInput.value;
     }
+    evaluateBookingFormConflicts();
   });
+
+  form.querySelectorAll('input[name="fleet_units"]').forEach((cb) => {
+    cb.addEventListener('change', evaluateBookingFormConflicts);
+  });
+
+  evaluateBookingFormConflicts();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3267,6 +3512,17 @@ function setupBookingScheduleForm() {
 
     if (selectedUnits.length === 0) {
       showToast('Pilih minimal 1 unit armada terlebih dahulu!');
+      return;
+    }
+
+    const conflicts = evaluateBookingFormConflicts();
+    if (conflicts.length > 0) {
+      const detail = conflicts
+        .map((c) => `• ${c.units.join(', ')} (Pelanggan: ${c.customer})`)
+        .join('\n');
+      window.alert(
+        `Jadwal diblokir! Unit armada berikut sudah terpakai pada tanggal tersebut:\n\n${detail}\n\nSilakan pilih unit armada lain atau ubah tanggal keberangkatan.`
+      );
       return;
     }
 
@@ -3370,6 +3626,7 @@ function setupBookingScheduleForm() {
       showToast('Jadwal booking tersimpan & kalender Dashboard diperbarui!');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
+      evaluateBookingFormConflicts();
     }
   });
 }
@@ -3398,6 +3655,199 @@ function initDashboardLiveCalendar() {
 }
 
 // ============================================================================
+// 13B. AUTO-FILL DATA PELANGGAN LAMA (INVOICE, KWITANSI & BOOKING)
+// ============================================================================
+function collectKnownClients() {
+  const clientMap = new Map();
+
+  const registerClient = (rawName, rawPhone, sourceLabel) => {
+    const name = String(rawName || '').trim();
+    const phone = String(rawPhone || '').trim();
+    if (!name) return;
+
+    const key = name.toLowerCase();
+    if (!clientMap.has(key)) {
+      clientMap.set(key, {
+        name,
+        phone,
+        count: 1,
+        sources: new Set(sourceLabel ? [sourceLabel] : [])
+      });
+    } else {
+      const existing = clientMap.get(key);
+      existing.count += 1;
+      if (!existing.phone && phone) {
+        existing.phone = phone;
+      }
+      if (sourceLabel) {
+        existing.sources.add(sourceLabel);
+      }
+    }
+  };
+
+  (appState.receipts || []).forEach((r) => {
+    registerClient(r.clientName, r.clientPhone, 'Kwitansi');
+  });
+
+  (appState.invoices || []).forEach((inv) => {
+    registerClient(inv.clientName, inv.clientPhone, 'Invoice');
+  });
+
+  if (typeof schedulesByDateMap !== 'undefined' && schedulesByDateMap instanceof Map) {
+    const seenScheduleIds = new Set();
+    schedulesByDateMap.forEach((entries) => {
+      (entries || []).forEach((entry) => {
+        const idKey = entry?.id ? `id:${entry.id}` : `lbl:${entry?.detailLabel || ''}`;
+        if (seenScheduleIds.has(idKey)) return;
+        seenScheduleIds.add(idKey);
+        registerClient(entry?.customer, '', 'Booking');
+      });
+    });
+  }
+
+  return Array.from(clientMap.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function initClientAutoFill() {
+  const targets = [
+    { nameId: 'inv-client-name', phoneId: 'inv-client-phone', syncFn: syncInvoiceLivePreview },
+    { nameId: 'inp-client-name', phoneId: 'inp-client-phone', syncFn: syncLivePreview },
+    { nameId: 'bookingCustomerInput', phoneId: '', syncFn: null }
+  ];
+
+  let activeDropdown = null;
+  let activeInput = null;
+
+  const closeDropdown = () => {
+    if (activeDropdown) {
+      activeDropdown.remove();
+      activeDropdown = null;
+      activeInput = null;
+    }
+  };
+
+  const positionDropdown = (inputEl, dropdownEl) => {
+    const rect = inputEl.getBoundingClientRect();
+    dropdownEl.style.position = 'fixed';
+    dropdownEl.style.left = `${Math.max(12, rect.left)}px`;
+    dropdownEl.style.top = `${rect.bottom + 4}px`;
+    dropdownEl.style.width = `${Math.max(240, rect.width)}px`;
+    dropdownEl.style.zIndex = '10060';
+  };
+
+  const openDropdownForInput = (inputEl, phoneEl, syncFn) => {
+    const query = (inputEl.value || '').trim().toLowerCase();
+    const clients = collectKnownClients().filter((c) => {
+      if (!query) return true;
+      return c.name.toLowerCase().includes(query) || c.phone.toLowerCase().includes(query);
+    }).slice(0, 6);
+
+    closeDropdown();
+    if (clients.length === 0) return;
+
+    const dropdown = document.createElement('div');
+    dropdown.className = 'client-autofill-dropdown';
+    dropdown.style.cssText = `
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 4px;
+    `;
+
+    clients.forEach((client) => {
+      const itemBtn = document.createElement('button');
+      itemBtn.type = 'button';
+      itemBtn.style.cssText = `
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 10px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      `;
+
+      const sourceText = Array.from(client.sources).join(', ');
+      itemBtn.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-size:0.84rem; color:#0F2342;">${escapeHTMLText(client.name)}</strong>
+          <span style="font-size:0.7rem; color:#64748B;">${escapeHTMLText(sourceText)} (${client.count}x)</span>
+        </div>
+        ${client.phone ? `<span style="font-size:0.76rem; color:#475569;">WA: ${escapeHTMLText(client.phone)}</span>` : ''}
+      `;
+
+      itemBtn.addEventListener('mouseenter', () => {
+        itemBtn.style.background = '#FEF3C7';
+      });
+      itemBtn.addEventListener('mouseleave', () => {
+        itemBtn.style.background = 'transparent';
+      });
+
+      itemBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        inputEl.value = client.name;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+
+        if (phoneEl && client.phone) {
+          const phoneInput = document.getElementById(phoneEl);
+          if (phoneInput) {
+            phoneInput.value = client.phone;
+            phoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+
+        if (typeof syncFn === 'function') {
+          syncFn();
+        }
+
+        closeDropdown();
+      });
+
+      dropdown.appendChild(itemBtn);
+    });
+
+    document.body.appendChild(dropdown);
+    positionDropdown(inputEl, dropdown);
+    activeDropdown = dropdown;
+    activeInput = inputEl;
+  };
+
+  targets.forEach(({ nameId, phoneId, syncFn }) => {
+    const inputEl = document.getElementById(nameId);
+    if (!inputEl || inputEl.dataset.autofillBound === 'true') return;
+    inputEl.dataset.autofillBound = 'true';
+
+    inputEl.addEventListener('focus', () => openDropdownForInput(inputEl, phoneId, syncFn));
+    inputEl.addEventListener('input', () => openDropdownForInput(inputEl, phoneId, syncFn));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!activeDropdown) return;
+    if (!activeDropdown.contains(e.target) && e.target !== activeInput) {
+      closeDropdown();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (activeDropdown && activeInput) {
+      positionDropdown(activeInput, activeDropdown);
+    }
+  });
+
+  window.addEventListener('scroll', () => {
+    if (activeDropdown && activeInput) {
+      positionDropdown(activeInput, activeDropdown);
+    }
+  }, true);
+}
+
+// ============================================================================
 // 14. AUTHENTICATION & BOOTSTRAP APPLICATION
 // ============================================================================
 let appInitialized = false;
@@ -3423,6 +3873,7 @@ async function startAuthenticatedApp(sessionUser = null) {
     initSettingsForm();
     initNavigation();
     initDashboardLiveCalendar();
+    initClientAutoFill();
     appInitialized = true;
   } else {
     populateSettingsForm();
@@ -3431,6 +3882,7 @@ async function startAuthenticatedApp(sessionUser = null) {
     setupCalendarEventDelegation();
     setupCalendarMonthNavigation();
     await refreshScheduledDates();
+    initClientAutoFill();
   }
 
   refreshAllViews();
