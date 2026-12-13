@@ -51,34 +51,146 @@
       align-items: center;
       gap: 8px;
     }
+
+    /* Styling tambahan khusus layar login */
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-brand-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .auth-logo {
+      height: 56px;
+      width: auto;
+      margin: 0 auto 12px;
+      display: block;
+    }
+
+    .auth-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #0F2342;
+      margin: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .auth-subtitle {
+      font-size: 0.86rem;
+      color: #64748B;
+      margin-top: 4px;
+    }
+
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrap .form-control {
+      padding-right: 42px;
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: #64748B;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 6px;
+    }
+
+    .password-toggle-btn:hover {
+      color: #0F2342;
+      background: #F1F5F9;
+    }
+
+    .auth-info-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .auth-info-box strong {
+      color: #0F2342;
+    }
   </style>
 </head>
 <body>
 
   <!-- ==================== HALAMAN LOGIN RESMI ==================== -->
   <div id="auth-screen" style="position:fixed; inset:0; z-index:10000; background:linear-gradient(135deg, #071120 0%, #0F2342 100%); display:flex; align-items:center; justify-content:center; padding:20px;">
-    <div class="panel-card" style="width:100%; max-width:400px; padding:32px; box-shadow:0 20px 50px rgba(0,0,0,0.45);">
-      <div style="text-align:center; margin-bottom:24px;">
-        <img src="assets/logo.png" alt="Vikensa Trans" style="height:54px; margin:0 auto 12px;" onerror="this.style.display='none';" />
-        <h2 style="font-size:1.35rem; font-weight:800; color:#0F2342; margin:0;">VIKENSA TRANS</h2>
-        <p style="font-size:0.85rem; color:#64748B; margin-top:4px;">Login Sistem Administrasi &amp; Armada</p>
+    <div class="panel-card auth-card">
+      <div class="auth-brand-header">
+        <img src="assets/logo.png" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
+        <h2 class="auth-title">VIKENSA TRANS</h2>
+        <p class="auth-subtitle">Login Sistem Administrasi Invoice, Kwitansi &amp; Armada</p>
       </div>
 
-      <form id="login-form" class="receipt-form">
+      <form id="login-form" class="receipt-form" autocomplete="on">
         <div class="form-group">
-          <label for="login-email">Email Admin</label>
-          <input type="email" id="login-email" class="form-control" placeholder="admin@vikensatrans.com" required />
+          <label for="login-email">Email Akun Admin</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            class="form-control"
+            placeholder="nama@vikensatrans.com"
+            autocomplete="username"
+            required
+          />
         </div>
+
         <div class="form-group">
           <label for="login-password">Password</label>
-          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required />
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              class="form-control"
+              placeholder="Masukkan password akun"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              id="toggle-login-password"
+              class="password-toggle-btn"
+              aria-label="Tampilkan atau sembunyikan password"
+            >
+              <i data-lucide="eye" id="toggle-password-icon"></i>
+            </button>
+          </div>
         </div>
+
         <p id="login-error-msg" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
+
         <button type="submit" id="btn-login-submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
           <i data-lucide="log-in"></i>
           <span>Masuk ke Sistem</span>
         </button>
       </form>
+
+      <div class="auth-info-box">
+        <strong>Profil Otomatis per Akun:</strong> Login menggunakan akun <strong>Irman</strong> atau <strong>Sachrul</strong> akan otomatis menyesuaikan nama penandatangan &amp; rekening resmi pada dokumen. Akun cadangan akan memakai pengaturan global sistem.
+      </div>
     </div>
   </div>
 
@@ -1406,5 +1518,24 @@
 
   <!-- Application Logic -->
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('toggle-login-password');
+      const passwordInput = document.getElementById('login-password');
+      const iconEl = document.getElementById('toggle-password-icon');
+
+      toggleBtn?.addEventListener('click', function () {
+        if (!passwordInput) return;
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        if (iconEl) {
+          iconEl.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

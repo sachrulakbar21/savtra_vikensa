@@ -6,7 +6,7 @@
 'use strict';
 
 // ============================================================================
-// 1. KONFIGURASI SUPABASE (GANTI DENGAN URL & ANON KEY PROJECT ANDA)
+// 1. KONFIGURASI SUPABASE & PROFIL ADMIN (GANTI DENGAN URL, KEY & EMAIL ANDA)
 // ============================================================================
 const SUPABASE_URL = 'https://yehbvxlweubnidgazvuy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_YYeS4R0-r__cJGeTJyaQMA_Zvvutlz-';
@@ -27,6 +27,20 @@ const DEFAULT_SETTINGS = {
   signerName: 'Admin Operasional',
   companyContact: 'Premium Transportation & Hiace Rental • Cianjur, Jawa Barat',
   bankInfo: 'Transfer Resmi: BCA 1234567890 a.n. Vikensa Trans'
+};
+
+// Akun yang tidak terdaftar di sini akan otomatis memakai pengaturan global / cadangan
+const ADMIN_PROFILES = {
+  'irman@vikensatrans.com': {
+    signerName: 'Irman',
+    bankInfo: 'Transfer Resmi: BCA 3480789694 a.n. MUHAMMAD IRMAN NATADIRJA',
+    companyContact: 'Premium Transportation & Hiace Rental • Cianjur, Jawa Barat'
+  },
+  'sachrul@vikensatrans.com': {
+    signerName: 'Sachrul',
+    bankInfo: 'Transfer Resmi: BCA 3480778625 a.n. MOCH SACHRUL AKBAR RAMADHAN',
+    companyContact: 'Premium Transportation & Hiace Rental • Cianjur, Jawa Barat'
+  }
 };
 
 const DEFAULT_COMPLIANCE = {
@@ -80,6 +94,20 @@ let appState = {
   activeModalDoc: null,
   currentRoute: 'dashboard'
 };
+
+function applyLoggedInAdminProfile(user) {
+  const email = (user?.email || '').trim().toLowerCase();
+  const profile = email ? ADMIN_PROFILES[email] : null;
+
+  if (profile) {
+    appState.settings = {
+      ...appState.settings,
+      signerName: profile.signerName || appState.settings.signerName,
+      bankInfo: profile.bankInfo || appState.settings.bankInfo,
+      companyContact: profile.companyContact || appState.settings.companyContact
+    };
+  }
+}
 
 // ============================================================================
 // 2. CLOUD DATABASE SYNC (SUPABASE READ & WRITE)
@@ -240,6 +268,8 @@ async function loadStateFromCloud() {
         companyContact: setRes.data.company_contact || DEFAULT_SETTINGS.companyContact,
         bankInfo: setRes.data.bank_info || DEFAULT_SETTINGS.bankInfo
       };
+    } else {
+      appState.settings = { ...DEFAULT_SETTINGS };
     }
   } catch (error) {
     console.error('Gagal memuat data dari Supabase:', error);
@@ -768,6 +798,8 @@ function handleRestoreJSON(event) {
       }
 
       await loadStateFromCloud();
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      applyLoggedInAdminProfile(user);
       refreshAllViews();
       resetCreatorForm();
       resetInvoiceForm();
@@ -3370,11 +3402,18 @@ function initDashboardLiveCalendar() {
 // ============================================================================
 let appInitialized = false;
 
-async function startAuthenticatedApp() {
+async function startAuthenticatedApp(sessionUser = null) {
   const authScreen = document.getElementById('auth-screen');
   if (authScreen) authScreen.style.display = 'none';
 
   await loadStateFromCloud();
+
+  let currentUser = sessionUser;
+  if (!currentUser) {
+    const { data } = await supabaseClient.auth.getUser();
+    currentUser = data?.user || null;
+  }
+  applyLoggedInAdminProfile(currentUser);
 
   if (!appInitialized) {
     initInvoiceForm();
@@ -3428,7 +3467,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (loginErrorMsg) loginErrorMsg.style.display = 'none';
     if (loginSubmitBtn) loginSubmitBtn.disabled = true;
 
-    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
 
     if (loginSubmitBtn) loginSubmitBtn.disabled = false;
 
@@ -3442,7 +3481,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     loginForm.reset();
     showToast('Login berhasil! Memuat data dari database...');
-    await startAuthenticatedApp();
+    await startAuthenticatedApp(data?.user || null);
   });
 
   document.getElementById('btn-logout')?.addEventListener('click', async () => {
@@ -3453,7 +3492,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (session) {
-    await startAuthenticatedApp();
+    await startAuthenticatedApp(session.user || null);
   } else {
     showLoginScreen();
   }
