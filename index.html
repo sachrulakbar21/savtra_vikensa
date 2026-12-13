@@ -52,39 +52,359 @@
       gap: 8px;
     }
 
-    /* Styling tambahan khusus layar login */
+    /* ==================== FULL-VIEWPORT ANIMATED LOGIN SCREEN ==================== */
+    @keyframes authStageIn {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes authItemReveal {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes authOrbFloat {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(22px, -18px, 0) scale(1.08);
+      }
+    }
+
+    @keyframes authGoldSweep {
+      0% {
+        transform: translateX(-130%) skewX(-18deg);
+      }
+      55%, 100% {
+        transform: translateX(240%) skewX(-18deg);
+      }
+    }
+
+    @keyframes authShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    #auth-screen.auth-screen-shell {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 10000;
+      background: #060E1A;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .auth-ambient-orb {
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(64px);
+      z-index: 2;
+    }
+
+    .auth-ambient-orb.orb-gold {
+      width: 360px;
+      height: 360px;
+      top: -80px;
+      left: 24%;
+      background: rgba(197, 155, 39, 0.2);
+      animation: authOrbFloat 9s ease-in-out infinite;
+    }
+
+    .auth-ambient-orb.orb-navy {
+      width: 420px;
+      height: 420px;
+      bottom: -110px;
+      right: -80px;
+      background: rgba(19, 40, 74, 0.28);
+      animation: authOrbFloat 11s ease-in-out infinite reverse;
+    }
+
+    .auth-split-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.05fr) minmax(440px, 0.95fr);
+      border-radius: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF5 100%);
+      border: none;
+      box-shadow: none;
+      animation: authStageIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .auth-showcase-panel {
+      position: relative;
+      padding: 48px 52px;
+      background:
+        radial-gradient(circle at 84% 16%, rgba(226, 190, 82, 0.22), transparent 44%),
+        radial-gradient(circle at 15% 88%, rgba(30, 58, 95, 0.45), transparent 50%),
+        linear-gradient(165deg, #050C17 0%, #0B192C 56%, #13284A 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      overflow: hidden;
+      border-right: 1px solid rgba(197, 155, 39, 0.28);
+    }
+
+    .auth-showcase-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(197, 155, 39, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(197, 155, 39, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    .auth-showcase-top,
+    .auth-showcase-features,
+    .auth-showcase-footer {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+    }
+
+    .auth-pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(197, 155, 39, 0.14);
+      border: 1px solid rgba(226, 190, 82, 0.38);
+      color: #E2BE52;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .auth-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    }
+
+    .auth-showcase-heading {
+      font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      margin: 0 0 12px;
+    }
+
+    .auth-showcase-heading span {
+      background: linear-gradient(90deg, #E2BE52, #F6E4A8, #C59B27);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .auth-showcase-copy {
+      font-size: 0.9rem;
+      line-height: 1.62;
+      color: rgba(255, 255, 255, 0.76);
+      margin: 0;
+    }
+
+    .auth-showcase-features {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-feature-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .auth-feature-row:hover {
+      transform: translateX(5px);
+      border-color: rgba(226, 190, 82, 0.45);
+      background: rgba(197, 155, 39, 0.1);
+    }
+
+    .auth-feature-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(197, 155, 39, 0.16);
+      border: 1px solid rgba(226, 190, 82, 0.34);
+      color: #E2BE52;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .auth-feature-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .auth-feature-text strong {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .auth-feature-text small {
+      display: block;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .auth-showcase-footer {
+      max-width: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .auth-showcase-footer strong {
+      color: #E2BE52;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .auth-form-pane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 44px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(197, 155, 39, 0.09), transparent 42%),
+        linear-gradient(180deg, #FFFFFF 0%, #FDFBF5 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-form-pane::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #0B192C 0%, #0B192C 68%, #C59B27 68%, #E2BE52 100%);
+    }
+
     .auth-card {
       width: 100%;
-      max-width: 420px;
-      padding: 32px;
-      border-radius: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      max-width: 460px;
+      padding: 8px 0;
+      border-radius: 0;
+      border: none;
+      border-top: none;
+      box-shadow: none;
+      background: transparent;
+      position: relative;
     }
 
     .auth-brand-header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 26px;
+      animation: authItemReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
     }
 
     .auth-logo {
-      height: 56px;
+      height: 66px;
       width: auto;
       margin: 0 auto 12px;
       display: block;
+      transition: transform 0.25s ease, filter 0.25s ease;
+      filter: drop-shadow(0 6px 14px rgba(11, 25, 44, 0.12));
+    }
+
+    .auth-logo:hover {
+      transform: scale(1.04) translateY(-1px);
     }
 
     .auth-title {
-      font-size: 1.4rem;
+      font-size: 1.5rem;
       font-weight: 800;
-      color: #0F2342;
+      color: #0B192C;
       margin: 0;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
     }
 
     .auth-subtitle {
       font-size: 0.86rem;
       color: #64748B;
       margin-top: 4px;
+    }
+
+    #login-form.receipt-form {
+      padding: 0;
+      gap: 16px;
+    }
+
+    #login-form .form-group {
+      animation: authItemReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    #login-form .form-group:nth-of-type(1) {
+      animation-delay: 0.14s;
+    }
+
+    #login-form .form-group:nth-of-type(2) {
+      animation-delay: 0.2s;
+    }
+
+    #login-form .form-control {
+      min-height: 46px;
+      border-radius: 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    #login-form .form-control:focus {
+      border-color: #C59B27;
+      background-color: #FFFDF7;
+      box-shadow: 0 0 0 3.5px rgba(197, 155, 39, 0.22);
     }
 
     .password-input-wrap {
@@ -94,7 +414,7 @@
     }
 
     .password-input-wrap .form-control {
-      padding-right: 42px;
+      padding-right: 44px;
     }
 
     .password-toggle-btn {
@@ -107,28 +427,75 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 4px;
-      border-radius: 6px;
+      padding: 5px;
+      border-radius: 7px;
+      transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
 
     .password-toggle-btn:hover {
-      color: #0F2342;
-      background: #F1F5F9;
+      color: #0B192C;
+      background: #FEF3C7;
+      transform: scale(1.06);
     }
 
-    .auth-info-box {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      font-size: 0.78rem;
-      color: #475569;
-      line-height: 1.5;
+    #btn-login-submit {
+      position: relative;
+      min-height: 48px;
+      overflow: hidden;
+      border-radius: 10px;
+      animation: authItemReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
     }
 
-    .auth-info-box strong {
-      color: #0F2342;
+    #btn-login-submit::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 48%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(226, 190, 82, 0.34),
+        transparent
+      );
+      animation: authGoldSweep 4.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    #login-error-msg.is-shaking {
+      animation: authShake 0.36s ease;
+    }
+
+    @media (max-width: 900px) {
+      .auth-split-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-showcase-panel {
+        padding: 22px 24px 18px;
+        gap: 10px;
+        border-right: none;
+        border-bottom: 1px solid rgba(197, 155, 39, 0.28);
+      }
+
+      .auth-showcase-heading {
+        font-size: 1.28rem;
+      }
+
+      .auth-showcase-features,
+      .auth-showcase-footer {
+        display: none;
+      }
+
+      .auth-form-pane {
+        padding: 24px 20px;
+        align-items: center;
+      }
+
+      .auth-card {
+        max-width: 440px;
+      }
     }
 
     /* ==================== KPI CARD INTERAKTIF & POPUP RINCIAN ==================== */
@@ -337,62 +704,119 @@
 </head>
 <body>
 
-  <!-- ==================== HALAMAN LOGIN RESMI ==================== -->
-  <div id="auth-screen" style="position:fixed; inset:0; z-index:10000; background:linear-gradient(135deg, #071120 0%, #0F2342 100%); display:flex; align-items:center; justify-content:center; padding:20px;">
-    <div class="panel-card auth-card">
-      <div class="auth-brand-header">
-        <img src="assets/logo.PNG" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
-        <h2 class="auth-title">VIKENSA TRANS</h2>
-        <p class="auth-subtitle">Login Sistem Administrasi Invoice, Kwitansi &amp; Armada</p>
-      </div>
+  <!-- ==================== HALAMAN LOGIN RESMI (FULL VIEWPORT ANIMATED) ==================== -->
+  <div id="auth-screen" class="auth-screen-shell">
+    <div class="auth-ambient-orb orb-gold" aria-hidden="true"></div>
+    <div class="auth-ambient-orb orb-navy" aria-hidden="true"></div>
 
-      <form id="login-form" class="receipt-form" autocomplete="on">
-        <div class="form-group">
-          <label for="login-email">Email Akun Admin</label>
-          <input
-            type="email"
-            id="login-email"
-            name="email"
-            class="form-control"
-            placeholder="nama@vikensatrans.com"
-            autocomplete="username"
-            required
-          />
+    <div class="auth-split-shell">
+      <!-- Panel Brand & Operasional (Kiri Full) -->
+      <aside class="auth-showcase-panel" aria-label="Informasi Sistem Vikensa Trans">
+        <div class="auth-showcase-top">
+          <div class="auth-pill-tag">
+            <span class="auth-pill-dot"></span>
+            <span>Admin Portal • Vikensa Trans</span>
+          </div>
+          <h1 class="auth-showcase-heading">
+            Kendali Penuh <span>Invoice, Kwitansi &amp; Armada</span>
+          </h1>
+          <p class="auth-showcase-copy">
+            Kelola tagihan pelanggan, bukti pembayaran resmi, jadwal booking unit, hingga log perawatan armada dalam satu ruang kerja terpadu.
+          </p>
         </div>
 
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <div class="password-input-wrap">
-            <input
-              type="password"
-              id="login-password"
-              name="password"
-              class="form-control"
-              placeholder="Masukkan password akun"
-              autocomplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              id="toggle-login-password"
-              class="password-toggle-btn"
-              aria-label="Tampilkan atau sembunyikan password"
-            >
-              <i data-lucide="eye" id="toggle-password-icon"></i>
-            </button>
+        <div class="auth-showcase-features">
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon">
+              <i data-lucide="file-check-2"></i>
+            </div>
+            <div class="auth-feature-text">
+              <strong>Dokumen PDF &amp; WhatsApp Instan</strong>
+              <small>Pratinjau langsung dengan terbilang &amp; status otomatis</small>
+            </div>
+          </div>
+
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon">
+              <i data-lucide="calendar-range"></i>
+            </div>
+            <div class="auth-feature-text">
+              <strong>Kalender Booking &amp; Ketersediaan Unit</strong>
+              <small>Pantau jadwal keberangkatan &amp; cegah bentrok armada</small>
+            </div>
+          </div>
+
+          <div class="auth-feature-row">
+            <div class="auth-feature-icon">
+              <i data-lucide="shield-check"></i>
+            </div>
+            <div class="auth-feature-text">
+              <strong>Profil Penandatangan Otomatis</strong>
+              <small>Menyesuaikan identitas admin &amp; rekening saat login</small>
+            </div>
           </div>
         </div>
 
-        <p id="login-error-msg" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
+        <div class="auth-showcase-footer">
+          <span>Your Journey, Our Priority</span>
+          <strong>VIKENSA TRANS</strong>
+        </div>
+      </aside>
 
-        <button type="submit" id="btn-login-submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
-          <i data-lucide="log-in"></i>
-          <span>Masuk ke Sistem</span>
-        </button>
-      </form>
+      <!-- Area Form Login (Kanan Full) -->
+      <div class="auth-form-pane">
+        <div class="panel-card auth-card">
+          <div class="auth-brand-header">
+            <img src="assets/logo.PNG" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
+            <h2 class="auth-title">VIKENSA TRANS</h2>
+            <p class="auth-subtitle">Masuk ke Sistem Administrasi Invoice, Kwitansi &amp; Armada</p>
+          </div>
 
-      <div class="auth-info-box">
-        <strong>Profil Otomatis per Akun:</strong> Login menggunakan akun <strong>Irman</strong> atau <strong>Sachrul</strong> akan otomatis menyesuaikan nama penandatangan &amp; rekening resmi pada dokumen. Akun cadangan akan memakai pengaturan global sistem.
+          <form id="login-form" class="receipt-form" autocomplete="on">
+            <div class="form-group">
+              <label for="login-email">Email Akun Admin</label>
+              <input
+                type="email"
+                id="login-email"
+                name="email"
+                class="form-control"
+                placeholder="nama@vikensatrans.com"
+                autocomplete="username"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="login-password"
+                  name="password"
+                  class="form-control"
+                  placeholder="Masukkan password akun"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  id="toggle-login-password"
+                  class="password-toggle-btn"
+                  aria-label="Tampilkan atau sembunyikan password"
+                >
+                  <i data-lucide="eye" id="toggle-password-icon"></i>
+                </button>
+              </div>
+            </div>
+
+            <p id="login-error-msg" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
+
+            <button type="submit" id="btn-login-submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
+              <i data-lucide="log-in"></i>
+              <span>Masuk ke Sistem</span>
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -1774,6 +2198,19 @@
           }
         }
       });
+
+      const errorEl = document.getElementById('login-error-msg');
+      if (errorEl) {
+        const observer = new MutationObserver(() => {
+          const visible = errorEl.style.display !== 'none' && errorEl.textContent.trim() !== '';
+          if (visible) {
+            errorEl.classList.remove('is-shaking');
+            void errorEl.offsetWidth;
+            errorEl.classList.add('is-shaking');
+          }
+        });
+        observer.observe(errorEl, { attributes: true, childList: true, subtree: true, attributeFilter: ['style'] });
+      }
     })();
   </script>
   <script>
