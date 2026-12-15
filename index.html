@@ -700,6 +700,259 @@
       color: #FFFFFF;
       border-color: #0F2342;
     }
+
+    /* ==================== KALKULATOR TARIF JARAK & BBM ==================== */
+    .calc-address-field {
+      position: relative;
+    }
+
+    .calc-dest-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .calc-dest-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      background: #FAFCFF;
+    }
+
+    .calc-dest-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .calc-dest-row-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #0B192C;
+    }
+
+    .calc-remove-dest-btn {
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: #B91C1C;
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .calc-remove-dest-btn:hover {
+      background: #FEE2E2;
+    }
+
+    .calc-add-dest-btn {
+      align-self: flex-start;
+      border: 1px dashed #C59B27;
+      background: #FFFDF5;
+      color: #8A6811;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .calc-add-dest-btn:hover {
+      background: #FEF3C7;
+    }
+
+    .calc-suggestions-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 40;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(11, 25, 44, 0.14);
+      max-height: 220px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .calc-suggestions-list.active {
+      display: block;
+    }
+
+    .calc-suggestion-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #F1F5F9;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .calc-suggestion-btn:last-child {
+      border-bottom: none;
+    }
+
+    .calc-suggestion-btn:hover {
+      background: #FDFBF3;
+    }
+
+    .calc-suggestion-btn strong {
+      font-size: 0.81rem;
+      color: #0B192C;
+      font-weight: 700;
+    }
+
+    .calc-suggestion-btn span {
+      font-size: 0.73rem;
+      color: #64748B;
+      line-height: 1.35;
+    }
+
+    .calc-coord-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #047857;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-top: 4px;
+      width: fit-content;
+    }
+
+    .calc-coord-badge.is-empty {
+      color: #64748B;
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+    }
+
+    .calc-formula-card {
+      background: linear-gradient(135deg, #0B192C 0%, #13284A 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 20px 22px;
+      border: 1px solid rgba(226, 190, 82, 0.35);
+      box-shadow: 0 14px 32px rgba(11, 25, 44, 0.16);
+    }
+
+    .calc-formula-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(226, 190, 82, 0.16);
+      border: 1px solid rgba(226, 190, 82, 0.35);
+      color: #E2BE52;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .calc-total-display {
+      margin-top: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .calc-total-display span {
+      display: block;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .calc-total-display strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #E2BE52;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .calc-breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .calc-stat-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .calc-stat-box span {
+      display: block;
+      font-size: 0.71rem;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .calc-stat-box strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-formula-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(226, 190, 82, 0.1);
+      border: 1px dashed rgba(226, 190, 82, 0.35);
+      font-size: 0.77rem;
+      color: #FDE68A;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .calc-wa-preview {
+      width: 100%;
+      min-height: 158px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #DCE4EE;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.81rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    @media (max-width: 640px) {
+      .calc-breakdown-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -901,6 +1154,18 @@
         <span class="nav-section-label" style="margin-top: 10px;">OPERASIONAL UNIT</span>
         <ul class="nav-list">
           <li>
+            <button type="button" class="nav-item" data-route="tariffs">
+              <i data-lucide="tags"></i>
+              <span>Daftar Tarif</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-route="rate-calculator">
+              <i data-lucide="calculator"></i>
+              <span>Kalkulator Tarif</span>
+            </button>
+          </li>
+          <li>
             <button type="button" class="nav-item" data-route="maintenance">
               <i data-lucide="wrench"></i>
               <span>Perawatan Armada</span>
@@ -985,6 +1250,10 @@
               <button type="button" id="btn-dash-export-csv" class="btn-secondary">
                 <i data-lucide="file-spreadsheet"></i>
                 <span>Ekspor CSV Kwitansi</span>
+              </button>
+              <button type="button" class="btn-secondary" data-route-trigger="rate-calculator">
+                <i data-lucide="calculator"></i>
+                <span>Hitung Tarif Jarak</span>
               </button>
               <button type="button" class="btn-gold-outline" data-route-trigger="create-invoice">
                 <i data-lucide="file-text"></i>
@@ -1730,7 +1999,358 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 6: PERAWATAN ARMADA ==================== -->
+        <!-- ==================== VIEW 6: DAFTAR TARIF ARMADA ==================== -->
+        <section id="view-tariffs" class="view-section" aria-labelledby="page-title">
+          <div class="creator-layout">
+            <!-- Formulir Tambah / Edit Tarif -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Formulir Tarif Sewa Armada</h2>
+                  <p class="panel-subtitle">Simpan daftar harga paket &amp; rute agar cepat diterapkan saat membuat Invoice</p>
+                </div>
+              </div>
+
+              <div id="tariff-edit-banner" class="edit-mode-banner" style="display: none;">
+                <div class="edit-mode-info">
+                  <i data-lucide="pencil-line"></i>
+                  <span>Mode Edit Tarif: <strong id="tariff-edit-label">-</strong></span>
+                </div>
+                <button type="button" id="btn-tariff-cancel-edit" class="btn-link-cancel">Batal Edit</button>
+              </div>
+
+              <form id="tariff-form" class="receipt-form">
+                <div class="form-group">
+                  <label for="tariff-unit">Unit Armada *</label>
+                  <select id="tariff-unit" class="form-control" required>
+                    <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                    <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                    <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                  </select>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="tariff-package">Nama Paket *</label>
+                    <input
+                      type="text"
+                      id="tariff-package"
+                      class="form-control"
+                      placeholder="Contoh: Paket All-In Dalam Kota / Drop Off"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="tariff-duration">Durasi / Ketentuan Waktu *</label>
+                    <input
+                      type="text"
+                      id="tariff-duration"
+                      class="form-control"
+                      placeholder="Contoh: 1 Hari (24 Jam) / Fullday"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="tariff-route">Rute / Area Layanan *</label>
+                    <input
+                      type="text"
+                      id="tariff-route"
+                      class="form-control"
+                      placeholder="Contoh: Cianjur — Bandung / Bandara Soetta"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label for="tariff-price">Harga Tarif (Rp) *</label>
+                    <input
+                      type="number"
+                      id="tariff-price"
+                      class="form-control mono-input"
+                      min="0"
+                      step="1000"
+                      placeholder="1500000"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="tariff-notes">Catatan Paket (Opsional)</label>
+                  <input
+                    type="text"
+                    id="tariff-notes"
+                    class="form-control"
+                    placeholder="Contoh: Termasuk unit + driver + BBM, belum termasuk tol & parkir"
+                  />
+                </div>
+
+                <div class="form-actions wrap-actions">
+                  <button type="submit" id="btn-tariff-submit" class="btn-primary btn-lg">
+                    <i data-lucide="save"></i>
+                    <span id="btn-tariff-submit-label">Simpan Tarif</span>
+                  </button>
+                  <button type="button" id="btn-tariff-reset" class="btn-secondary btn-lg">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tabel Daftar Tarif -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Daftar Tarif Tersimpan</h2>
+                  <p class="panel-subtitle">Klik ikon invoice untuk langsung mengisi formulir tagihan baru</p>
+                </div>
+                <button type="button" class="btn-secondary" data-route-trigger="rate-calculator">
+                  <i data-lucide="calculator"></i>
+                  <span>Kalkulator Jarak</span>
+                </button>
+              </div>
+
+              <div class="filter-toolbar">
+                <div class="search-input-wrap">
+                  <i data-lucide="search"></i>
+                  <input
+                    type="text"
+                    id="tariff-search-input"
+                    class="form-control"
+                    placeholder="Cari nama paket, unit armada, rute, atau catatan..."
+                  />
+                </div>
+                <div class="filter-select-wrap">
+                  <select id="tariff-filter-unit" class="form-control">
+                    <option value="all">Semua Unit Armada</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                    <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                    <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                    <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Unit Armada</th>
+                      <th>Paket &amp; Durasi</th>
+                      <th>Rute &amp; Catatan</th>
+                      <th class="text-right">Tarif</th>
+                      <th class="text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tariff-table-tbody">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 7: KALKULATOR TARIF JARAK & BBM ==================== -->
+        <section id="view-rate-calculator" class="view-section">
+          <div class="creator-layout">
+            <!-- Form Input Lokasi, Unit & Parameter -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Kalkulator Tarif Sewa &amp; BBM Otomatis</h2>
+                  <p class="panel-subtitle">Ketik kota/alamat detail atau tempel link Google Maps untuk tarik jarak &amp; hitung estimasi tarif</p>
+                </div>
+              </div>
+
+              <div class="receipt-form">
+                <div class="form-section-title">1. Titik Penjemputan &amp; Tujuan</div>
+
+                <div class="form-group calc-address-field">
+                  <label for="calc-origin-input">Alamat / Kota Penjemputan *</label>
+                  <div style="display:flex; gap:8px;">
+                    <input
+                      type="text"
+                      id="calc-origin-input"
+                      class="form-control"
+                      placeholder="Contoh: Cianjur / Jl. Dr. Muwardi Cianjur / -6.822, 107.142"
+                      value="Cianjur, Jawa Barat"
+                    />
+                    <button type="button" id="btn-calc-search-origin" class="btn-secondary">
+                      <i data-lucide="search"></i>
+                      <span>Cari</span>
+                    </button>
+                  </div>
+                  <span id="calc-origin-badge" class="calc-coord-badge is-empty">Belum dikunci koordinatnya</span>
+                  <div id="calc-origin-suggestions" class="calc-suggestions-list"></div>
+                </div>
+
+                <div class="form-group">
+                  <label>Titik Tujuan Berurutan (Bisa lebih dari 1) *</label>
+                  <div id="calc-destinations-container" class="calc-dest-stack"></div>
+                  <button type="button" id="btn-calc-add-destination" class="calc-add-dest-btn" style="margin-top:8px;">
+                    <i data-lucide="plus"></i>
+                    <span>Tambah Tujuan</span>
+                  </button>
+                </div>
+
+                <div class="form-actions wrap-actions" style="padding-top:0;">
+                  <button type="button" id="btn-calc-auto-distance" class="btn-primary">
+                    <i data-lucide="route"></i>
+                    <span>Hitung Jarak Otomatis</span>
+                  </button>
+                  <a id="btn-calc-open-gmaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                    <i data-lucide="external-link"></i>
+                    <span>Cek di Google Maps</span>
+                  </a>
+                </div>
+
+                <div id="calc-route-status" class="auto-schedule-pill">
+                  <i data-lucide="navigation"></i>
+                  <span id="calc-route-status-text">Masukkan asal &amp; tujuan lalu klik Hitung Jarak Otomatis, atau isi KM manual di bawah.</span>
+                </div>
+
+                <div class="form-section-title">2. Unit Armada &amp; Parameter BBM</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="calc-unit-select">Unit Armada</label>
+                    <select id="calc-unit-select" class="form-control">
+                      <option value="Toyota Hiace Commuter 14 Seat (V001)">Toyota Hiace Commuter 14 Seat (V001)</option>
+                      <option value="Toyota Hiace Commuter 14 Seat (V002)">Toyota Hiace Commuter 14 Seat (V002)</option>
+                      <option value="Wuling Confero 7 Seat">Wuling Confero 7 Seat</option>
+                      <option value="Suzuki Ertiga 7 Seat">Suzuki Ertiga 7 Seat</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-package-select">Skema Paket Sewa</label>
+                    <select id="calc-package-select" class="form-control">
+                      <option value="all_in" selected>All-In (Unit + Driver + BBM)</option>
+                      <option value="unit_driver">Unit + Driver (BBM Penyewa)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="calc-distance-km">Jarak Sekali Jalan (KM) *</label>
+                    <input type="number" id="calc-distance-km" class="form-control mono-input" min="0" step="0.1" value="65" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-trip-multiplier">Pengali Perjalanan</label>
+                    <select id="calc-trip-multiplier" class="form-control">
+                      <option value="2" selected>Pulang-Pergi / PP (× 2)</option>
+                      <option value="1">Sekali Jalan / Drop Off (× 1)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="calc-fuel-ratio">Konsumsi BBM (KM / Liter)</label>
+                    <input type="number" id="calc-fuel-ratio" class="form-control mono-input" min="1" step="0.5" value="8" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-fuel-price">Harga BBM per Liter (Rp)</label>
+                    <input type="number" id="calc-fuel-price" class="form-control mono-input" min="0" step="100" value="6800" />
+                  </div>
+                </div>
+
+                <div class="form-section-title">3. Tarif Sewa Dasar &amp; Biaya Operasional</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="calc-days">Durasi Sewa (Hari)</label>
+                    <input type="number" id="calc-days" class="form-control mono-input" min="1" step="1" value="1" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-daily-rate">Tarif Dasar Unit + Driver / Hari (Rp)</label>
+                    <input type="number" id="calc-daily-rate" class="form-control mono-input" min="0" step="50000" value="1300000" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="calc-toll-fee">Estimasi Tol, Parkir &amp; Makan Driver (Rp)</label>
+                    <input type="number" id="calc-toll-fee" class="form-control mono-input" min="0" step="10000" value="0" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-round-step">Pembulatan Harga Akhir</label>
+                    <select id="calc-round-step" class="form-control">
+                      <option value="10000" selected>Bulatkan ke Rp 10.000 terdekat</option>
+                      <option value="50000">Bulatkan ke Rp 50.000 terdekat</option>
+                      <option value="1">Tanpa Pembulatan</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel Hasil Perhitungan & Aksi Cepat -->
+            <div class="preview-column" style="display:flex; flex-direction:column; gap:18px;">
+              <div class="calc-formula-card">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                  <span class="calc-formula-badge">Estimasi Tarif Sewa</span>
+                  <span id="calc-res-duration-eta" style="font-size:0.75rem; color:rgba(255,255,255,0.72);">Estimasi jalan: -</span>
+                </div>
+
+                <div class="calc-total-display">
+                  <span>Total Estimasi Penawaran ke Penyewa</span>
+                  <strong id="calc-res-grand-total">Rp 1.410.000</strong>
+                </div>
+
+                <div class="calc-breakdown-grid">
+                  <div class="calc-stat-box">
+                    <span>Total Jarak Tempuh</span>
+                    <strong id="calc-res-total-km">130 km (PP)</strong>
+                  </div>
+                  <div class="calc-stat-box">
+                    <span>Kebutuhan Solar / BBM</span>
+                    <strong id="calc-res-liters">16,25 Liter</strong>
+                  </div>
+                  <div class="calc-stat-box">
+                    <span>Biaya BBM (Rumus Hiace)</span>
+                    <strong id="calc-res-fuel-cost">Rp 110.500</strong>
+                  </div>
+                  <div class="calc-stat-box">
+                    <span>Minimal DP Booking (50%)</span>
+                    <strong id="calc-res-dp">Rp 705.000</strong>
+                  </div>
+                </div>
+
+                <div id="calc-formula-breakdown-text" class="calc-formula-note">
+                  Rumus BBM: (65 km × 2 ÷ 8 km/L) × Rp 6.800 = Rp 110.500
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header" style="margin-bottom:12px;">
+                  <div>
+                    <h3 class="panel-title">Teks Penawaran Siap Kirim WhatsApp</h3>
+                    <p class="panel-subtitle">Salin rincian ke chat calon penyewa atau langsung buat Invoice</p>
+                  </div>
+                </div>
+
+                <textarea id="calc-wa-template" class="calc-wa-preview" readonly></textarea>
+
+                <div class="form-actions wrap-actions" style="margin-top:12px;">
+                  <button type="button" id="btn-calc-copy-wa" class="btn-whatsapp btn-lg">
+                    <i data-lucide="copy"></i>
+                    <span>Salin Penawaran WA</span>
+                  </button>
+                  <button type="button" id="btn-calc-to-invoice" class="btn-primary btn-lg">
+                    <i data-lucide="file-plus-2"></i>
+                    <span>Jadikan Invoice</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 8: PERAWATAN ARMADA ==================== -->
         <section id="view-maintenance" class="view-section">
           <div id="fleet-reminder-grid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
             <!-- Populated via JS -->
@@ -1881,7 +2501,7 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: JADWAL BOOKING ==================== -->
+        <!-- ==================== VIEW 9: JADWAL BOOKING ==================== -->
         <section id="view-schedules" class="view-section" aria-labelledby="page-title">
           <div class="dashboard-booking-card">
             <div class="booking-card-header">
@@ -2005,7 +2625,7 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 7: PENGATURAN ==================== -->
+        <!-- ==================== VIEW 10: PENGATURAN ==================== -->
         <section id="view-settings" class="view-section">
           <div class="settings-grid">
             <div class="panel-card">
@@ -2182,6 +2802,98 @@
   <!-- Application Logic -->
   <script src="js/app.js"></script>
   <script>
+    (function initRouteFallbackForRateCalculator() {
+      const ROUTE_META = {
+        dashboard: {
+          title: 'Dashboard',
+          subtitle: 'Ringkasan operasional, tagihan invoice & kwitansi armada',
+        },
+        'create-invoice': {
+          title: 'Buat Invoice',
+          subtitle: 'Buat faktur tagihan sebelum pelanggan melakukan transfer pembayaran',
+        },
+        'invoice-history': {
+          title: 'Riwayat Invoice',
+          subtitle: 'Kelola tagihan sewa unit, kirim PDF ke WA, atau konversi menjadi Kwitansi',
+        },
+        'create-receipt': {
+          title: 'Buat Kwitansi',
+          subtitle: 'Bukti sah penerimaan uang masuk (DP maupun Pelunasan)',
+        },
+        history: {
+          title: 'Riwayat Kwitansi',
+          subtitle: 'Kelola seluruh dokumen kwitansi, edit transaksi, unduh PDF & kirim ke WhatsApp',
+        },
+        tariffs: {
+          title: 'Daftar Tarif',
+          subtitle: 'Simpan daftar harga paket & rute agar cepat diterapkan saat membuat Invoice',
+        },
+        'rate-calculator': {
+          title: 'Kalkulator Tarif',
+          subtitle: 'Hitung jarak rute & estimasi tarif sewa + BBM armada secara otomatis',
+        },
+        maintenance: {
+          title: 'Perawatan Armada',
+          subtitle: 'Log perawatan rutin, target kilometer servis & pengingat pajak/KIR',
+        },
+        schedules: {
+          title: 'Jadwal Booking',
+          subtitle: 'Input & pantau jadwal keberangkatan armada',
+        },
+        settings: {
+          title: 'Pengaturan',
+          subtitle: 'Identitas perusahaan, format nomor dokumen & cadangan data',
+        },
+      };
+
+      function activateView(routeKey) {
+        if (!routeKey) return false;
+        const targetSection = document.getElementById(`view-${routeKey}`);
+        if (!targetSection) return false;
+
+        document.querySelectorAll('.view-section').forEach((sec) => {
+          sec.classList.toggle('active', sec.id === `view-${routeKey}`);
+        });
+
+        document.querySelectorAll('.sidebar-nav .nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-route') === routeKey);
+        });
+
+        const meta = ROUTE_META[routeKey];
+        if (meta) {
+          const titleEl = document.getElementById('page-title');
+          const subEl = document.getElementById('page-subtitle');
+          if (titleEl) titleEl.textContent = meta.title;
+          if (subEl) subEl.textContent = meta.subtitle;
+        }
+
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        sidebar?.classList.remove('open', 'is-open', 'active');
+        overlay?.classList.remove('open', 'is-open', 'active');
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+        return true;
+      }
+
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-route], [data-route-trigger]');
+        if (!trigger) return;
+        const routeKey = trigger.getAttribute('data-route') || trigger.getAttribute('data-route-trigger');
+        if (!routeKey) return;
+
+        setTimeout(() => {
+          const sec = document.getElementById(`view-${routeKey}`);
+          if (sec && !sec.classList.contains('active')) {
+            activateView(routeKey);
+          }
+        }, 0);
+      });
+    })();
+  </script>
+  <script>
     (function () {
       const toggleBtn = document.getElementById('toggle-login-password');
       const passwordInput = document.getElementById('login-password');
@@ -2239,15 +2951,14 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
 
+      function readPath(obj, path) {
+        return path.split('.').reduce((acc, part) => (acc && typeof acc === 'object' ? acc[part] : undefined), obj);
+      }
+
       function getCollection(candidates, fallbackRowSelector) {
         for (const key of candidates) {
-          if (Array.isArray(window[key])) return window[key];
-          try {
-            const val = eval(key); // eslint-disable-line no-eval
-            if (Array.isArray(val)) return val;
-          } catch (_) {
-            // abaikan jika belum ada di scope tersebut
-          }
+          const val = readPath(window, key);
+          if (Array.isArray(val)) return val;
         }
         if (fallbackRowSelector) {
           return Array.from(document.querySelectorAll(fallbackRowSelector)).map((tr) => {
@@ -2684,6 +3395,563 @@
       window.addEventListener('resize', () => {
         if (popover.classList.contains('active')) positionPopover();
       });
+    })();
+  </script>
+  <script>
+    (function initDistanceRateCalculator() {
+      const originInput = document.getElementById('calc-origin-input');
+      const originSearchBtn = document.getElementById('btn-calc-search-origin');
+      const originSugBox = document.getElementById('calc-origin-suggestions');
+      const originBadge = document.getElementById('calc-origin-badge');
+
+      const destinationsContainer = document.getElementById('calc-destinations-container');
+      const addDestBtn = document.getElementById('btn-calc-add-destination');
+
+      const autoDistBtn = document.getElementById('btn-calc-auto-distance');
+      const openGmapsLink = document.getElementById('btn-calc-open-gmaps');
+      const statusTextEl = document.getElementById('calc-route-status-text');
+
+      const unitSelect = document.getElementById('calc-unit-select');
+      const packageSelect = document.getElementById('calc-package-select');
+      const distKmInput = document.getElementById('calc-distance-km');
+      const multiplierSelect = document.getElementById('calc-trip-multiplier');
+      const fuelRatioInput = document.getElementById('calc-fuel-ratio');
+      const fuelPriceInput = document.getElementById('calc-fuel-price');
+      const daysInput = document.getElementById('calc-days');
+      const dailyRateInput = document.getElementById('calc-daily-rate');
+      const tollFeeInput = document.getElementById('calc-toll-fee');
+      const roundStepSelect = document.getElementById('calc-round-step');
+
+      const resGrandTotal = document.getElementById('calc-res-grand-total');
+      const resDurationEta = document.getElementById('calc-res-duration-eta');
+      const resTotalKm = document.getElementById('calc-res-total-km');
+      const resLiters = document.getElementById('calc-res-liters');
+      const resFuelCost = document.getElementById('calc-res-fuel-cost');
+      const resDp = document.getElementById('calc-res-dp');
+      const formulaNoteEl = document.getElementById('calc-formula-breakdown-text');
+      const waTextarea = document.getElementById('calc-wa-template');
+
+      const copyWaBtn = document.getElementById('btn-calc-copy-wa');
+      const toInvoiceBtn = document.getElementById('btn-calc-to-invoice');
+
+      if (!originInput || !destinationsContainer || !distKmInput) return;
+
+      const UNIT_PRESETS = {
+        'Toyota Hiace Commuter 14 Seat (V001)': { ratio: 8, fuelPrice: 6800, dailyRate: 1300000 },
+        'Toyota Hiace Commuter 14 Seat (V002)': { ratio: 8, fuelPrice: 6800, dailyRate: 1300000 },
+        'Wuling Confero 7 Seat': { ratio: 12, fuelPrice: 10000, dailyRate: 650000 },
+        'Suzuki Ertiga 7 Seat': { ratio: 13, fuelPrice: 10000, dailyRate: 700000 },
+      };
+
+      let originPoint = null;
+      let destCounter = 0;
+      const destinations = [];
+      let lastEtaText = '-';
+
+      const formatRp = (val) => 'Rp ' + Math.round(Number(val) || 0).toLocaleString('id-ID');
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      function extractDirectCoords(rawText) {
+        const text = String(rawText || '').trim();
+        const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+        if (atMatch) {
+          return { lat: parseFloat(atMatch[1]), lon: parseFloat(atMatch[2]), label: `Koordinat (${atMatch[1]}, ${atMatch[2]})` };
+        }
+        const pairMatch = text.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
+        if (pairMatch) {
+          return { lat: parseFloat(pairMatch[1]), lon: parseFloat(pairMatch[2]), label: `Koordinat (${pairMatch[1]}, ${pairMatch[2]})` };
+        }
+        return null;
+      }
+
+      function updateOriginBadge(point) {
+        if (!originBadge) return;
+        if (point) {
+          originBadge.classList.remove('is-empty');
+          originBadge.textContent = `Titik terkunci: ${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}`;
+        } else {
+          originBadge.classList.add('is-empty');
+          originBadge.textContent = 'Belum dikunci koordinatnya';
+        }
+      }
+
+      function updateDestBadge(destItem) {
+        if (!destItem?.badgeEl) return;
+        if (destItem.point) {
+          destItem.badgeEl.classList.remove('is-empty');
+          destItem.badgeEl.textContent = `Titik terkunci: ${destItem.point.lat.toFixed(5)}, ${destItem.point.lon.toFixed(5)}`;
+        } else {
+          destItem.badgeEl.classList.add('is-empty');
+          destItem.badgeEl.textContent = 'Belum dikunci koordinatnya';
+        }
+      }
+
+      function refreshDestinationLabels() {
+        destinations.forEach((item, idx) => {
+          if (item.labelEl) {
+            item.labelEl.textContent = `Tujuan ${idx + 1}`;
+          }
+          if (item.removeBtn) {
+            item.removeBtn.style.display = destinations.length > 1 ? 'inline-flex' : 'none';
+          }
+        });
+      }
+
+      function createDestinationRow(initialValue = '') {
+        const id = ++destCounter;
+        const row = document.createElement('div');
+        row.className = 'calc-dest-row calc-address-field';
+        row.dataset.destId = String(id);
+
+        row.innerHTML = `
+          <div class="calc-dest-row-top">
+            <span class="calc-dest-row-label" data-dest-label>Tujuan ${destinations.length + 1}</span>
+            <button type="button" class="calc-remove-dest-btn" data-remove-dest title="Hapus tujuan ini">
+              <i data-lucide="trash-2"></i>
+              <span>Hapus</span>
+            </button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input
+              type="text"
+              class="form-control"
+              data-dest-input
+              value="${escapeHtml(initialValue)}"
+              placeholder="Contoh: Bandung / Bandara Soekarno-Hatta / Link Maps"
+            />
+            <button type="button" class="btn-secondary" data-search-dest>
+              <i data-lucide="search"></i>
+              <span>Cari</span>
+            </button>
+          </div>
+          <span class="calc-coord-badge is-empty" data-dest-badge>Belum dikunci koordinatnya</span>
+          <div class="calc-suggestions-list" data-dest-sug></div>
+        `;
+
+        const item = {
+          id,
+          rowEl: row,
+          labelEl: row.querySelector('[data-dest-label]'),
+          removeBtn: row.querySelector('[data-remove-dest]'),
+          inputEl: row.querySelector('[data-dest-input]'),
+          searchBtn: row.querySelector('[data-search-dest]'),
+          badgeEl: row.querySelector('[data-dest-badge]'),
+          sugBox: row.querySelector('[data-dest-sug]'),
+          point: extractDirectCoords(initialValue),
+        };
+
+        item.inputEl.addEventListener('input', () => {
+          item.point = extractDirectCoords(item.inputEl.value);
+          updateDestBadge(item);
+          updateGmapsShortcut();
+          recalculateTariff();
+        });
+
+        item.searchBtn.addEventListener('click', () => handleSearchDestination(item));
+
+        item.removeBtn.addEventListener('click', () => {
+          if (destinations.length <= 1) return;
+          const idx = destinations.findIndex((d) => d.id === id);
+          if (idx >= 0) {
+            destinations.splice(idx, 1);
+          }
+          row.remove();
+          refreshDestinationLabels();
+          updateGmapsShortcut();
+          recalculateTariff();
+        });
+
+        destinationsContainer.appendChild(row);
+        destinations.push(item);
+        updateDestBadge(item);
+        refreshDestinationLabels();
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+        return item;
+      }
+
+      async function geocodeAddress(query) {
+        const direct = extractDirectCoords(query);
+        if (direct) return [direct];
+
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=5&q=${encodeURIComponent(query)}`;
+        const resp = await fetch(url, {
+          headers: { 'Accept-Language': 'id' }
+        });
+        if (!resp.ok) throw new Error('Gagal mencari alamat');
+        const data = await resp.json();
+        return (data || []).map((item) => ({
+          lat: parseFloat(item.lat),
+          lon: parseFloat(item.lon),
+          label: item.display_name,
+          shortLabel: item.name || item.display_name.split(',')[0]
+        }));
+      }
+
+      function renderSuggestionList(inputEl, sugBox, items, onChoose) {
+        if (!sugBox || !inputEl) return;
+
+        if (!items.length) {
+          sugBox.innerHTML = `<div style="padding:10px 12px; font-size:0.78rem; color:#64748B;">Alamat tidak ditemukan. Coba tulis nama jalan + kecamatan/kota, atau tempel koordinat Google Maps.</div>`;
+          sugBox.classList.add('active');
+          return;
+        }
+
+        sugBox.innerHTML = items.map((it, idx) => `
+          <button type="button" class="calc-suggestion-btn" data-idx="${idx}">
+            <strong>${escapeHtml(it.shortLabel || it.label)}</strong>
+            <span>${escapeHtml(it.label)}</span>
+          </button>
+        `).join('');
+
+        sugBox.querySelectorAll('.calc-suggestion-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = items[Number(btn.getAttribute('data-idx'))];
+            if (!chosen) return;
+            inputEl.value = chosen.label;
+            onChoose(chosen);
+            sugBox.classList.remove('active');
+            updateGmapsShortcut();
+            recalculateTariff();
+          });
+        });
+
+        sugBox.classList.add('active');
+      }
+
+      async function handleSearchOrigin() {
+        const q = String(originInput?.value || '').trim();
+        if (!q) return;
+
+        statusTextEl.textContent = `Mencari titik koordinat "${q}"...`;
+        try {
+          const results = await geocodeAddress(q);
+          if (results.length === 1 && extractDirectCoords(q)) {
+            originPoint = results[0];
+            updateOriginBadge(originPoint);
+            statusTextEl.textContent = 'Koordinat asal berhasil dikunci.';
+            return;
+          }
+          renderSuggestionList(originInput, originSugBox, results, (chosen) => {
+            originPoint = chosen;
+            updateOriginBadge(originPoint);
+          });
+          if (results[0]) {
+            originPoint = results[0];
+            updateOriginBadge(originPoint);
+          }
+          statusTextEl.textContent = results.length
+            ? 'Pilih titik alamat asal paling sesuai dari daftar, atau langsung klik Hitung Jarak Otomatis.'
+            : 'Titik tidak ditemukan. Perjelas nama jalan/kecamatan atau tempel koordinat Maps.';
+        } catch (_) {
+          statusTextEl.textContent = 'Pencarian alamat sedang terkendala jaringan. Kamu tetap bisa isi KM manual.';
+        }
+      }
+
+      async function handleSearchDestination(destItem) {
+        const q = String(destItem?.inputEl?.value || '').trim();
+        if (!q) return;
+
+        statusTextEl.textContent = `Mencari titik koordinat "${q}"...`;
+        try {
+          const results = await geocodeAddress(q);
+          if (results.length === 1 && extractDirectCoords(q)) {
+            destItem.point = results[0];
+            updateDestBadge(destItem);
+            statusTextEl.textContent = 'Koordinat tujuan berhasil dikunci.';
+            return;
+          }
+          renderSuggestionList(destItem.inputEl, destItem.sugBox, results, (chosen) => {
+            destItem.point = chosen;
+            updateDestBadge(destItem);
+          });
+          if (results[0]) {
+            destItem.point = results[0];
+            updateDestBadge(destItem);
+          }
+          statusTextEl.textContent = results.length
+            ? 'Pilih titik alamat tujuan paling sesuai dari daftar, atau langsung klik Hitung Jarak Otomatis.'
+            : 'Titik tidak ditemukan. Perjelas nama jalan/kecamatan atau tempel koordinat Maps.';
+        } catch (_) {
+          statusTextEl.textContent = 'Pencarian alamat sedang terkendala jaringan. Kamu tetap bisa isi KM manual.';
+        }
+      }
+
+      async function calculateAutomaticRoute() {
+        const originText = String(originInput.value || '').trim();
+        const activeDests = destinations.filter((d) => String(d.inputEl.value || '').trim() !== '');
+
+        if (!originText || !activeDests.length) {
+          statusTextEl.textContent = 'Isi alamat penjemputan dan minimal satu alamat tujuan terlebih dahulu.';
+          return;
+        }
+
+        autoDistBtn.disabled = true;
+        statusTextEl.textContent = 'Mengambil koordinat & menghitung jarak rute multi-titik...';
+
+        try {
+          if (!originPoint) {
+            const oRes = await geocodeAddress(originText);
+            if (oRes[0]) {
+              originPoint = oRes[0];
+              updateOriginBadge(originPoint);
+            }
+          }
+
+          for (const dItem of activeDests) {
+            if (!dItem.point) {
+              const dRes = await geocodeAddress(String(dItem.inputEl.value || '').trim());
+              if (dRes[0]) {
+                dItem.point = dRes[0];
+                updateDestBadge(dItem);
+              }
+            }
+          }
+
+          if (!originPoint || activeDests.some((d) => !d.point)) {
+            statusTextEl.textContent = 'Ada titik asal atau tujuan yang belum ketemu koordinatnya. Perjelas alamat atau pakai tombol Cek di Google Maps.';
+            return;
+          }
+
+          const coordsChain = [originPoint, ...activeDests.map((d) => d.point)]
+            .map((pt) => `${pt.lon},${pt.lat}`)
+            .join(';');
+
+          const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordsChain}?overview=false`;
+          const routeResp = await fetch(routeUrl);
+          if (!routeResp.ok) throw new Error('OSRM gagal');
+          const routeData = await routeResp.json();
+          const bestRoute = routeData?.routes?.[0];
+
+          if (!bestRoute) {
+            statusTextEl.textContent = 'Rute jalan tidak ditemukan. Silakan isi KM manual.';
+            return;
+          }
+
+          const kmOneWay = Math.round((bestRoute.distance / 1000) * 10) / 10;
+          const totalMinutes = Math.round(bestRoute.duration / 60);
+          const hours = Math.floor(totalMinutes / 60);
+          const mins = totalMinutes % 60;
+          lastEtaText = hours > 0 ? `${hours} jam ${mins} mnt (rute berangkat)` : `${mins} mnt (rute berangkat)`;
+
+          distKmInput.value = kmOneWay;
+          statusTextEl.textContent = `Jarak otomatis (${activeDests.length} tujuan): ${kmOneWay} km (${lastEtaText}).`;
+          recalculateTariff();
+        } catch (_) {
+          statusTextEl.textContent = 'Gagal menarik jarak otomatis. Silakan cek lewat tombol Google Maps lalu ketik KM manual.';
+        } finally {
+          autoDistBtn.disabled = false;
+        }
+      }
+
+      function getShortPlaceName(rawText) {
+        return String(rawText || '').split(',')[0].trim();
+      }
+
+      function getRouteChainText() {
+        const asalShort = getShortPlaceName(originInput.value) || '-';
+        const destShorts = destinations
+          .map((d) => getShortPlaceName(d.inputEl.value))
+          .filter(Boolean);
+
+        return {
+          asalShort,
+          destShorts,
+          fullChain: destShorts.length ? `${asalShort} → ${destShorts.join(' → ')}` : asalShort,
+        };
+      }
+
+      function updateGmapsShortcut() {
+        if (!openGmapsLink) return;
+        const points = [
+          String(originInput.value || '').trim(),
+          ...destinations.map((d) => String(d.inputEl.value || '').trim()).filter(Boolean),
+        ].filter(Boolean);
+
+        if (points.length >= 2) {
+          openGmapsLink.href = `https://www.google.com/maps/dir/${points.map((p) => encodeURIComponent(p)).join('/')}`;
+        } else if (points.length === 1) {
+          openGmapsLink.href = `https://www.google.com/maps/search/${encodeURIComponent(points[0])}`;
+        } else {
+          openGmapsLink.href = 'https://www.google.com/maps';
+        }
+      }
+
+      function recalculateTariff() {
+        const kmOneWay = Math.max(0, parseFloat(distKmInput.value) || 0);
+        const multiplier = Math.max(1, parseFloat(multiplierSelect.value) || 2);
+        const ratio = Math.max(1, parseFloat(fuelRatioInput.value) || 8);
+        const fuelPrice = Math.max(0, parseFloat(fuelPriceInput.value) || 6800);
+        const days = Math.max(1, parseInt(daysInput.value, 10) || 1);
+        const dailyRate = Math.max(0, parseFloat(dailyRateInput.value) || 0);
+        const tollFee = Math.max(0, parseFloat(tollFeeInput.value) || 0);
+        const roundStep = Math.max(1, parseInt(roundStepSelect.value, 10) || 1);
+        const pkg = packageSelect.value;
+
+        const totalKm = Math.round(kmOneWay * multiplier * 10) / 10;
+        const liters = totalKm / ratio;
+        const rawFuelCost = liters * fuelPrice;
+        const includedFuelCost = pkg === 'all_in' ? rawFuelCost : 0;
+
+        const rentalBase = days * dailyRate;
+        const rawGrandTotal = rentalBase + includedFuelCost + tollFee;
+        const grandTotal = roundStep > 1
+          ? Math.ceil(rawGrandTotal / roundStep) * roundStep
+          : Math.round(rawGrandTotal);
+
+        const minimalDp = Math.round(grandTotal * 0.5);
+
+        resGrandTotal.textContent = formatRp(grandTotal);
+        resDurationEta.textContent = `Estimasi jalan: ${lastEtaText}`;
+        resTotalKm.textContent = `${totalKm.toLocaleString('id-ID')} km (${multiplier === 2 ? 'PP' : '1× Rute'})`;
+        resLiters.textContent = `${liters.toLocaleString('id-ID', { maximumFractionDigits: 2 })} Liter`;
+        resFuelCost.textContent = pkg === 'all_in'
+          ? formatRp(rawFuelCost)
+          : `${formatRp(rawFuelCost)} (Ditanggung Penyewa)`;
+        resDp.textContent = formatRp(minimalDp);
+
+        formulaNoteEl.textContent =
+          `Rumus BBM: (${kmOneWay} km × ${multiplier} ÷ ${ratio} km/L) × ${formatRp(fuelPrice)} = ${formatRp(rawFuelCost)}` +
+          (pkg === 'all_in' ? ' (Masuk ke paket All-In)' : ' (Tidak masuk tagihan karena paket Unit + Driver)');
+
+        const chain = getRouteChainText();
+        const paketLabel = pkg === 'all_in'
+          ? 'All-In (Unit + Driver + BBM)'
+          : 'Unit + Driver (BBM ditanggung penyewa)';
+
+        waTextarea.value = [
+          `*ESTIMASI PENAWARAN SEWA ARMADA — VIKENSA TRANS*`,
+          ``,
+          `• *Unit:* ${unitSelect.value}`,
+          `• *Rute:* ${chain.fullChain}`,
+          `• *Estimasi Jarak:* ± ${totalKm.toLocaleString('id-ID')} km (${multiplier === 2 ? 'PP' : 'Sekali Jalan'})`,
+          `• *Durasi Sewa:* ${days} Hari`,
+          `• *Paket:* ${paketLabel}`,
+          tollFee > 0 ? `• *Estimasi Tol/Parkir/Ops:* ${formatRp(tollFee)}` : null,
+          ``,
+          `*Total Estimasi Biaya:* *${formatRp(grandTotal)}*`,
+          `*Minimal DP Booking (50%):* ${formatRp(minimalDp)}`,
+          ``,
+          `_Catatan: Harga dapat menyesuaikan titik jemput/antar detail & durasi pemakaian. Terima kasih._`
+        ].filter((line) => line !== null).join('\n');
+
+        return {
+          fullChain: chain.fullChain,
+          unit: unitSelect.value,
+          days,
+          pkg,
+          paketLabel,
+          rentalAndFuel: Math.round(grandTotal - tollFee),
+          tollFee: Math.round(tollFee),
+          grandTotal,
+          totalKm,
+        };
+      }
+
+      originInput.addEventListener('input', () => {
+        originPoint = extractDirectCoords(originInput.value);
+        updateOriginBadge(originPoint);
+        updateGmapsShortcut();
+        recalculateTariff();
+      });
+
+      originSearchBtn?.addEventListener('click', handleSearchOrigin);
+      addDestBtn?.addEventListener('click', () => {
+        const created = createDestinationRow('');
+        created.inputEl.focus();
+      });
+      autoDistBtn?.addEventListener('click', calculateAutomaticRoute);
+
+      unitSelect?.addEventListener('change', () => {
+        const preset = UNIT_PRESETS[unitSelect.value];
+        if (preset) {
+          fuelRatioInput.value = preset.ratio;
+          fuelPriceInput.value = preset.fuelPrice;
+          dailyRateInput.value = preset.dailyRate;
+        }
+        recalculateTariff();
+      });
+
+      [
+        packageSelect,
+        distKmInput,
+        multiplierSelect,
+        fuelRatioInput,
+        fuelPriceInput,
+        daysInput,
+        dailyRateInput,
+        tollFeeInput,
+        roundStepSelect,
+      ].forEach((el) => {
+        el?.addEventListener('input', recalculateTariff);
+        el?.addEventListener('change', recalculateTariff);
+      });
+
+      copyWaBtn?.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(waTextarea.value);
+          } else {
+            waTextarea.focus();
+            waTextarea.select();
+          }
+          const orig = copyWaBtn.innerHTML;
+          copyWaBtn.innerHTML = '<span>Tersalin ke Clipboard!</span>';
+          setTimeout(() => {
+            copyWaBtn.innerHTML = orig;
+            if (window.lucide?.createIcons) window.lucide.createIcons();
+          }, 1800);
+        } catch (_) {
+          waTextarea.focus();
+          waTextarea.select();
+        }
+      });
+
+      toInvoiceBtn?.addEventListener('click', () => {
+        const calc = recalculateTariff();
+        const invNavBtn = document.querySelector('.nav-item[data-route="create-invoice"]');
+        if (invNavBtn) invNavBtn.click();
+
+        const invUnit = document.getElementById('inv-unit');
+        const invRoute = document.getElementById('inv-route');
+        const invRentalFee = document.getElementById('inv-rental-fee');
+        const invExtraFee = document.getElementById('inv-extra-fee');
+        const invNotes = document.getElementById('inv-notes');
+
+        if (invUnit) invUnit.value = calc.unit;
+        if (invRoute) invRoute.value = calc.fullChain;
+        if (invRentalFee) {
+          invRentalFee.value = calc.rentalAndFuel;
+          invRentalFee.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (invExtraFee) {
+          invExtraFee.value = calc.tollFee;
+          invExtraFee.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (invNotes) {
+          invNotes.value = `${calc.paketLabel} • Estimasi jarak ± ${calc.totalKm} km (${calc.days} hari)`;
+          invNotes.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!originSugBox?.contains(e.target) && e.target !== originInput && e.target !== originSearchBtn) {
+          originSugBox?.classList.remove('active');
+        }
+        destinations.forEach((d) => {
+          if (!d.sugBox?.contains(e.target) && e.target !== d.inputEl && e.target !== d.searchBtn) {
+            d.sugBox?.classList.remove('active');
+          }
+        });
+      });
+
+      createDestinationRow('');
+      updateGmapsShortcut();
+      recalculateTariff();
     })();
   </script>
 </body>

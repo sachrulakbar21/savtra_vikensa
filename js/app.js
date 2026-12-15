@@ -6,7 +6,7 @@
 'use strict';
 
 // ============================================================================
-// 1. KONFIGURASI SUPABASE & PROFIL ADMIN (GANTI DENGAN URL, KEY & EMAIL ANDA)
+// 1. KONFIGURASI SUPABASE & PROFIL ADMIN
 // ============================================================================
 const SUPABASE_URL = 'https://yehbvxlweubnidgazvuy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_YYeS4R0-r__cJGeTJyaQMA_Zvvutlz-';
@@ -29,7 +29,6 @@ const DEFAULT_SETTINGS = {
   bankInfo: 'Transfer Resmi: BCA 1234567890 a.n. Vikensa Trans'
 };
 
-// Akun yang tidak terdaftar di sini akan otomatis memakai pengaturan global / cadangan
 const ADMIN_PROFILES = {
   'irman@vikensatrans.com': {
     signerName: 'Irman',
@@ -79,6 +78,14 @@ const ROUTE_META = {
     title: 'Jadwal Booking',
     subtitle: 'Input tanggal & jadwal booking armada agar tampil di kalender Dashboard'
   },
+  calculator: {
+    title: 'Kalkulator Tarif',
+    subtitle: 'Hitung estimasi biaya sewa armada, DP & kirim langsung ke Invoice/Kwitansi'
+  },
+  tariffs: {
+    title: 'Daftar Tarif',
+    subtitle: 'Kelola master harga sewa unit armada per paket/rute di Supabase'
+  },
   settings: {
     title: 'Pengaturan',
     subtitle: 'Konfigurasi identitas perusahaan, backup data & format penomoran'
@@ -89,11 +96,20 @@ let appState = {
   receipts: [],
   invoices: [],
   maintenanceLogs: [],
+  tariffs: [],
   compliance: JSON.parse(JSON.stringify(DEFAULT_COMPLIANCE)),
   settings: { ...DEFAULT_SETTINGS },
   activeModalDoc: null,
   currentRoute: 'dashboard'
 };
+
+function escapeHTMLText(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function applyLoggedInAdminProfile(user) {
   const email = (user?.email || '').trim().toLowerCase();
@@ -224,6 +240,45 @@ function mapMaintToDB(item) {
   };
 }
 
+function mapTariffFromDB(row) {
+  return {
+    id: row.id,
+    unitName: row.unit_name || row.unit || FLEET_UNITS[0] || '',
+    packageName: row.package_name || row.package || 'Paket Sewa',
+    duration: row.duration || '1 Hari',
+    route: row.route || '-',
+    price: Number(row.price) || 0,
+    notes: row.notes || ''
+  };
+}
+
+function mapTariffToDB(item) {
+  return {
+    unit_name: item.unitName,
+    package_name: item.packageName,
+    duration: item.duration,
+    route: item.route,
+    price: Number(item.price) || 0,
+    notes: item.notes || '',
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function loadTariffsFromCloud() {
+  const { data, error } = await supabaseClient
+    .from('tariffs')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.warn('Tabel tariffs belum siap atau error:', error.message);
+    appState.tariffs = [];
+    return;
+  }
+
+  appState.tariffs = (data || []).map(mapTariffFromDB);
+}
+
 async function loadStateFromCloud() {
   try {
     const [invRes, recRes, maintRes, compRes, setRes] = await Promise.all([
@@ -237,10 +292,13 @@ async function loadStateFromCloud() {
     if (invRes.error) throw invRes.error;
     if (recRes.error) throw recRes.error;
     if (maintRes.error) throw maintRes.error;
+    if (compRes.error) throw compRes.error;
 
     appState.invoices = (invRes.data || []).map(mapInvoiceFromDB);
     appState.receipts = (recRes.data || []).map(mapReceiptFromDB);
     appState.maintenanceLogs = (maintRes.data || []).map(mapMaintFromDB);
+
+    await loadTariffsFromCloud();
 
     const compMap = JSON.parse(JSON.stringify(DEFAULT_COMPLIANCE));
     (compRes.data || []).forEach((row) => {
@@ -254,6 +312,7 @@ async function loadStateFromCloud() {
       };
     });
     appState.compliance = compMap;
+
     const compUnitSelect = document.getElementById('comp-unit');
     if (compUnitSelect && typeof populateComplianceInputs === 'function') {
       populateComplianceInputs(compUnitSelect.value);
@@ -754,6 +813,7 @@ function backupDataToJSON() {
     invoices: appState.invoices,
     receipts: appState.receipts,
     maintenanceLogs: appState.maintenanceLogs,
+    tariffs: appState.tariffs,
     compliance: appState.compliance
   };
 
@@ -788,18 +848,34 @@ function handleRestoreJSON(event) {
       showToast('Mengunggah data ke database cloud...');
 
       if (parsed.receipts.length > 0) {
-        await supabaseClient.from('receipts').upsert(parsed.receipts.map(mapReceiptToDB));
+        const { error } = await supabaseClient.from('receipts').upsert(parsed.receipts.map(mapReceiptToDB));
+        if (error) throw error;
       }
       if (Array.isArray(parsed.invoices) && parsed.invoices.length > 0) {
-        await supabaseClient.from('invoices').upsert(parsed.invoices.map(mapInvoiceToDB));
+        const { error } = await supabaseClient.from('invoices').upsert(parsed.invoices.map(mapInvoiceToDB));
+        if (error) throw error;
       }
       if (Array.isArray(parsed.maintenanceLogs) && parsed.maintenanceLogs.length > 0) {
-        await supabaseClient.from('maintenance_logs').upsert(parsed.maintenanceLogs.map(mapMaintToDB));
+        const { error } = await supabaseClient.from('maintenance_logs').upsert(parsed.maintenanceLogs.map(mapMaintToDB));
+        if (error) throw error;
+      }
+      if (parsed.settings && typeof parsed.settings === 'object') {
+        const { error } = await supabaseClient.from('app_settings').upsert({
+          id: 1,
+          prefix: parsed.settings.prefix || DEFAULT_SETTINGS.prefix,
+          invoice_prefix: parsed.settings.invoicePrefix || DEFAULT_SETTINGS.invoicePrefix,
+          city: parsed.settings.city || DEFAULT_SETTINGS.city,
+          signer_name: parsed.settings.signerName || DEFAULT_SETTINGS.signerName,
+          company_contact: parsed.settings.companyContact || DEFAULT_SETTINGS.companyContact,
+          bank_info: parsed.settings.bankInfo || DEFAULT_SETTINGS.bankInfo
+        });
+        if (error) throw error;
       }
 
       await loadStateFromCloud();
       const { data: { user } } = await supabaseClient.auth.getUser();
       applyLoggedInAdminProfile(user);
+      populateSettingsForm();
       refreshAllViews();
       resetCreatorForm();
       resetInvoiceForm();
@@ -839,6 +915,9 @@ function renderHeaderAndIdentity() {
 
   const maintBadge = document.getElementById('sidebar-maint-count');
   if (maintBadge) maintBadge.textContent = appState.maintenanceLogs.length;
+
+  const tariffBadge = document.getElementById('sidebar-tariff-count');
+  if (tariffBadge) tariffBadge.textContent = appState.tariffs.length;
 }
 
 function renderDashboard() {
@@ -882,24 +961,24 @@ function renderDashboard() {
       const st = getReceiptStatusMeta(item.status);
       return `
         <tr>
-          <td><span class="receipt-no">${item.receiptNumber}</span></td>
+          <td><span class="receipt-no">${escapeHTMLText(item.receiptNumber)}</span></td>
           <td>
             <div class="client-cell">
-              <span class="client-name">${item.clientName}</span>
-              <span class="client-contact">${item.clientPhone}</span>
+              <span class="client-name">${escapeHTMLText(item.clientName)}</span>
+              <span class="client-contact">${escapeHTMLText(item.clientPhone)}</span>
             </div>
           </td>
           <td>
             <div class="fleet-cell">
-              <span class="fleet-unit">${item.unit}</span>
-              <span class="fleet-route">${item.route}</span>
+              <span class="fleet-unit">${escapeHTMLText(item.unit)}</span>
+              <span class="fleet-route">${escapeHTMLText(item.route)}</span>
             </div>
           </td>
-          <td>${formatShortDateID(item.date)}</td>
+          <td>${escapeHTMLText(formatShortDateID(item.date))}</td>
           <td class="text-right">
             <span class="amount-cell">${formatRupiah(item.paidAmount)}</span>
           </td>
-          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+          <td><span class="status-badge ${st.className}">${escapeHTMLText(st.label)}</span></td>
         </tr>
       `;
     })
@@ -932,45 +1011,46 @@ function renderInvoiceTable() {
   tbody.innerHTML = filtered
     .map((item) => {
       const st = getInvoiceStatusMeta(item.status);
+      const safeId = escapeHTMLText(item.id);
       return `
         <tr>
-          <td><span class="receipt-no">${item.invoiceNumber}</span></td>
+          <td><span class="receipt-no">${escapeHTMLText(item.invoiceNumber)}</span></td>
           <td>
             <div class="client-cell">
-              <span class="client-name">${item.clientName}</span>
-              <span class="client-contact">${item.clientPhone}</span>
+              <span class="client-name">${escapeHTMLText(item.clientName)}</span>
+              <span class="client-contact">${escapeHTMLText(item.clientPhone)}</span>
             </div>
           </td>
           <td>
             <div class="fleet-cell">
-              <span class="fleet-unit">${item.unit}</span>
-              <span class="fleet-route">${item.route}</span>
+              <span class="fleet-unit">${escapeHTMLText(item.unit)}</span>
+              <span class="fleet-route">${escapeHTMLText(item.route)}</span>
             </div>
           </td>
-          <td>${formatShortDateID(item.dueDate)}</td>
+          <td>${escapeHTMLText(formatShortDateID(item.dueDate))}</td>
           <td class="text-right">
             <span class="amount-cell">${formatRupiah(item.totalAmount)}</span>
             <span class="sub-amount">DP ${item.dpPercent}%: ${formatRupiah(item.dpAmount)}</span>
           </td>
-          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+          <td><span class="status-badge ${st.className}">${escapeHTMLText(st.label)}</span></td>
           <td class="text-right">
             <div class="table-actions">
-              <button type="button" class="action-icon-btn convert" title="Konversi ke Kwitansi Pembayaran" onclick="convertInvoiceToReceipt('${item.id}')">
+              <button type="button" class="action-icon-btn convert" title="Konversi ke Kwitansi Pembayaran" onclick="convertInvoiceToReceipt('${safeId}')">
                 <i data-lucide="file-check-2"></i>
               </button>
-              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak Invoice" onclick="openDocumentModal('invoice', '${item.id}')">
+              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak Invoice" onclick="openDocumentModal('invoice', '${safeId}')">
                 <i data-lucide="eye"></i>
               </button>
-              <button type="button" class="action-icon-btn" title="Unduh PDF Invoice" onclick="downloadDocById('invoice', '${item.id}')">
+              <button type="button" class="action-icon-btn" title="Unduh PDF Invoice" onclick="downloadDocById('invoice', '${safeId}')">
                 <i data-lucide="file-down"></i>
               </button>
-              <button type="button" class="action-icon-btn wa" title="Kirim PDF Invoice ke WhatsApp" onclick="shareDocPdfById('invoice', '${item.id}')">
+              <button type="button" class="action-icon-btn wa" title="Kirim PDF Invoice ke WhatsApp" onclick="shareDocPdfById('invoice', '${safeId}')">
                 <i data-lucide="send"></i>
               </button>
-              <button type="button" class="action-icon-btn" title="Edit Invoice" onclick="editInvoice('${item.id}')">
+              <button type="button" class="action-icon-btn" title="Edit Invoice" onclick="editInvoice('${safeId}')">
                 <i data-lucide="pencil"></i>
               </button>
-              <button type="button" class="action-icon-btn danger" title="Hapus Invoice" onclick="deleteInvoice('${item.id}')">
+              <button type="button" class="action-icon-btn danger" title="Hapus Invoice" onclick="deleteInvoice('${safeId}')">
                 <i data-lucide="trash-2"></i>
               </button>
             </div>
@@ -1010,49 +1090,50 @@ function renderHistoryTable() {
     .map((item) => {
       const st = getReceiptStatusMeta(item.status);
       const canMarkPaid = item.status !== 'paid';
+      const safeId = escapeHTMLText(item.id);
       return `
         <tr>
-          <td><span class="receipt-no">${item.receiptNumber}</span></td>
+          <td><span class="receipt-no">${escapeHTMLText(item.receiptNumber)}</span></td>
           <td>
             <div class="client-cell">
-              <span class="client-name">${item.clientName}</span>
-              <span class="client-contact">${item.clientPhone}</span>
+              <span class="client-name">${escapeHTMLText(item.clientName)}</span>
+              <span class="client-contact">${escapeHTMLText(item.clientPhone)}</span>
             </div>
           </td>
           <td>
             <div class="fleet-cell">
-              <span class="fleet-unit">${item.unit}</span>
-              <span class="fleet-route">${item.route}</span>
+              <span class="fleet-unit">${escapeHTMLText(item.unit)}</span>
+              <span class="fleet-route">${escapeHTMLText(item.route)}</span>
             </div>
           </td>
-          <td>${formatShortDateID(item.date)}</td>
+          <td>${escapeHTMLText(formatShortDateID(item.date))}</td>
           <td class="text-right">
             <span class="amount-cell">${formatRupiah(item.paidAmount)}</span>
             <span class="sub-amount">Total: ${formatRupiah(item.totalAmount)}</span>
           </td>
-          <td><span class="status-badge ${st.className}">${st.label}</span></td>
+          <td><span class="status-badge ${st.className}">${escapeHTMLText(st.label)}</span></td>
           <td class="text-right">
             <div class="table-actions">
-              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak" onclick="openDocumentModal('receipt', '${item.id}')">
+              <button type="button" class="action-icon-btn" title="Pratinjau & Cetak" onclick="openDocumentModal('receipt', '${safeId}')">
                 <i data-lucide="eye"></i>
               </button>
-              <button type="button" class="action-icon-btn" title="Unduh File PDF Resmi" onclick="downloadDocById('receipt', '${item.id}')">
+              <button type="button" class="action-icon-btn" title="Unduh File PDF Resmi" onclick="downloadDocById('receipt', '${safeId}')">
                 <i data-lucide="file-down"></i>
               </button>
-              <button type="button" class="action-icon-btn wa" title="Kirim File PDF ke WhatsApp" onclick="shareDocPdfById('receipt', '${item.id}')">
+              <button type="button" class="action-icon-btn wa" title="Kirim File PDF ke WhatsApp" onclick="shareDocPdfById('receipt', '${safeId}')">
                 <i data-lucide="send"></i>
               </button>
-              <button type="button" class="action-icon-btn" title="Edit Kwitansi" onclick="editReceipt('${item.id}')">
+              <button type="button" class="action-icon-btn" title="Edit Kwitansi" onclick="editReceipt('${safeId}')">
                 <i data-lucide="pencil"></i>
               </button>
               ${
                 canMarkPaid
-                  ? `<button type="button" class="action-icon-btn success" title="Tandai Lunas" onclick="markReceiptAsPaid('${item.id}')">
+                  ? `<button type="button" class="action-icon-btn success" title="Tandai Lunas" onclick="markReceiptAsPaid('${safeId}')">
                       <i data-lucide="check-circle-2"></i>
                     </button>`
                   : ''
               }
-              <button type="button" class="action-icon-btn danger" title="Hapus Kwitansi" onclick="deleteReceipt('${item.id}')">
+              <button type="button" class="action-icon-btn danger" title="Hapus Kwitansi" onclick="deleteReceipt('${safeId}')">
                 <i data-lucide="trash-2"></i>
               </button>
             </div>
@@ -1071,29 +1152,23 @@ function renderHistoryTable() {
 function buildDateReminderBadge(isoDate, labelPrefix) {
   if (!isoDate) return `<span class="kpi-tag">Belum Diatur</span>`;
   const daysLeft = getDaysRemaining(isoDate);
-  const formatted = formatShortDateID(isoDate);
+  const formatted = escapeHTMLText(formatShortDateID(isoDate));
+  const safePrefix = escapeHTMLText(labelPrefix);
 
   if (daysLeft < 0) {
-    return `<span class="status-badge unpaid">${labelPrefix}: Lewat ${Math.abs(daysLeft)} hari (${formatted})</span>`;
+    return `<span class="status-badge unpaid">${safePrefix}: Lewat ${Math.abs(daysLeft)} hari (${formatted})</span>`;
   }
   if (daysLeft <= 30) {
-    return `<span class="status-badge dp">${labelPrefix}: ${daysLeft} hari lagi (${formatted})</span>`;
+    return `<span class="status-badge dp">${safePrefix}: ${daysLeft} hari lagi (${formatted})</span>`;
   }
-  return `<span class="status-badge paid">${labelPrefix}: Aman (${formatted})</span>`;
+  return `<span class="status-badge paid">${safePrefix}: Aman (${formatted})</span>`;
 }
 
 function renderFleetReminders() {
   const grid = document.getElementById('fleet-reminder-grid');
   if (!grid) return;
 
-  const fleetUnits = [
-    'Toyota Hiace Commuter 14 Seat (V001)',
-    'Toyota Hiace Commuter 14 Seat (V002)',
-    'Wuling Confero 7 Seat',
-    'Suzuki Ertiga 7 Seat'
-  ];
-
-  grid.innerHTML = fleetUnits.map((unitName) => {
+  grid.innerHTML = FLEET_UNITS.map((unitName) => {
     const comp = appState.compliance[unitName] || { plate: '-', taxDate: '', kirDate: '' };
 
     const unitLogs = appState.maintenanceLogs.filter((log) => log.unit === unitName);
@@ -1106,8 +1181,8 @@ function renderFleetReminders() {
     return `
       <article class="kpi-card">
         <div class="kpi-header">
-          <span class="kpi-label">${unitName}</span>
-          <span class="kpi-tag">${comp.plate && comp.plate !== '-' ? comp.plate : 'Plat Belum Diisi'}</span>
+          <span class="kpi-label">${escapeHTMLText(unitName)}</span>
+          <span class="kpi-tag">${comp.plate && comp.plate !== '-' ? escapeHTMLText(comp.plate) : 'Plat Belum Diisi'}</span>
         </div>
         <div style="display:flex; flex-direction:column; gap:6px; margin: 10px 0;">
           <div>${buildDateReminderBadge(comp.taxDate, 'Pajak STNK')}</div>
@@ -1117,7 +1192,7 @@ function renderFleetReminders() {
         <button
           type="button"
           class="btn-delete-comp"
-          data-unit="${unitName}"
+          data-unit="${escapeHTMLText(unitName)}"
           style="margin-top: 8px; padding: 6px 10px; border-radius: 6px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px;"
         >
           Hapus Data
@@ -1144,29 +1219,32 @@ function renderMaintenanceTable() {
   }
 
   tbody.innerHTML = filtered
-    .map((log) => `
-      <tr>
-        <td>${formatShortDateID(log.date)}</td>
-        <td><strong>${log.unit || '-'}</strong></td>
-        <td>
-          <div class="fleet-cell">
-            <span class="fleet-unit">${log.serviceType || '-'}</span>
-            ${log.notes ? `<span class="fleet-route">${log.notes}</span>` : ''}
-          </div>
-        </td>
-        <td>${formatNumberID(log.currentKm)} km</td>
-        <td><span class="status-badge dp">${formatNumberID(log.nextKm)} km</span></td>
-        <td class="text-right"><span class="amount-cell">${formatRupiah(log.cost)}</span></td>
-        <td class="text-right">
-          <button type="button" class="action-icon-btn" title="Edit Catatan Servis" onclick="openEditMaintenanceLog('${log.id}')">
-            <i data-lucide="pencil"></i>
-          </button>
-          <button type="button" class="action-icon-btn danger" title="Hapus Catatan Servis" onclick="deleteMaintenanceLog('${log.id}')">
-            <i data-lucide="trash-2"></i>
-          </button>
-        </td>
-      </tr>
-    `)
+    .map((log) => {
+      const safeId = escapeHTMLText(log.id);
+      return `
+        <tr>
+          <td>${escapeHTMLText(formatShortDateID(log.date))}</td>
+          <td><strong>${escapeHTMLText(log.unit || '-')}</strong></td>
+          <td>
+            <div class="fleet-cell">
+              <span class="fleet-unit">${escapeHTMLText(log.serviceType || '-')}</span>
+              ${log.notes ? `<span class="fleet-route">${escapeHTMLText(log.notes)}</span>` : ''}
+            </div>
+          </td>
+          <td>${formatNumberID(log.currentKm)} km</td>
+          <td><span class="status-badge dp">${formatNumberID(log.nextKm)} km</span></td>
+          <td class="text-right"><span class="amount-cell">${formatRupiah(log.cost)}</span></td>
+          <td class="text-right">
+            <button type="button" class="action-icon-btn" title="Edit Catatan Servis" onclick="openEditMaintenanceLog('${safeId}')">
+              <i data-lucide="pencil"></i>
+            </button>
+            <button type="button" class="action-icon-btn danger" title="Hapus Catatan Servis" onclick="deleteMaintenanceLog('${safeId}')">
+              <i data-lucide="trash-2"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+    })
     .join('');
 
   if (window.lucide) window.lucide.createIcons();
@@ -1188,7 +1266,7 @@ window.openEditMaintenanceLog = function (logId) {
     ['maint-current-km', log.currentKm ?? ''],
     ['maint-next-km', log.nextKm ?? ''],
     ['maint-cost', log.cost ?? ''],
-    ['maint-notes', log.notes || ''],
+    ['maint-notes', log.notes || '']
   ];
 
   fieldMap.forEach(([elementId, value]) => {
@@ -1214,7 +1292,7 @@ window.saveEditedMaintenanceLog = async function (updatedData) {
   const mergedItem = {
     ...(currentLog || {}),
     ...updatedData,
-    id: editingMaintenanceId,
+    id: editingMaintenanceId
   };
 
   const payload = mapMaintToDB(mergedItem);
@@ -1239,7 +1317,7 @@ window.saveEditedMaintenanceLog = async function (updatedData) {
     currentKm: payload.odometer,
     nextKm: payload.next_service_odometer,
     cost: payload.cost,
-    notes: payload.description,
+    notes: payload.description
   };
 
   appState.maintenanceLogs = appState.maintenanceLogs.map((item) =>
@@ -2001,14 +2079,14 @@ function buildInvoiceHTML(item) {
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
-            <p class="receipt-address">${appState.settings.companyContact}</p>
+            <p class="receipt-address">${escapeHTMLText(appState.settings.companyContact)}</p>
           </div>
         </div>
         <div class="receipt-title-box">
           <span class="receipt-doc-type invoice-badge">INVOICE TAGIHAN</span>
-          <span class="receipt-doc-no">${item.invoiceNumber}</span>
-          <span class="receipt-doc-date">Terbit: ${formatDateID(item.issueDate)}</span>
-          <span class="receipt-due-text">Jatuh Tempo: ${formatDateID(item.dueDate)}</span>
+          <span class="receipt-doc-no">${escapeHTMLText(item.invoiceNumber)}</span>
+          <span class="receipt-doc-date">Terbit: ${escapeHTMLText(formatDateID(item.issueDate))}</span>
+          <span class="receipt-due-text">Jatuh Tempo: ${escapeHTMLText(formatDateID(item.dueDate))}</span>
         </div>
       </div>
 
@@ -2019,8 +2097,8 @@ function buildInvoiceHTML(item) {
           <span class="receipt-field-label">Ditagihkan Kepada</span>
           <span class="receipt-field-sep">:</span>
           <div class="receipt-field-val">
-            <strong>${item.clientName}</strong>
-            <span class="receipt-sub-val">${item.clientPhone}</span>
+            <strong>${escapeHTMLText(item.clientName)}</strong>
+            <span class="receipt-sub-val">${escapeHTMLText(item.clientPhone)}</span>
           </div>
         </div>
 
@@ -2034,12 +2112,12 @@ function buildInvoiceHTML(item) {
           <tbody>
             <tr>
               <td>
-                <strong>${item.unit}</strong>
+                <strong>${escapeHTMLText(item.unit)}</strong>
                 <div class="invoice-item-sub">
-                  <span>Rute: <strong>${item.route}</strong></span> •
-                  <span>Jadwal: <strong>${item.duration || '-'}</strong></span>
+                  <span>Rute: <strong>${escapeHTMLText(item.route)}</strong></span> •
+                  <span>Jadwal: <strong>${escapeHTMLText(item.duration || '-')}</strong></span>
                 </div>
-                ${item.notes ? `<div class="invoice-item-note">Catatan: ${item.notes}</div>` : ''}
+                ${item.notes ? `<div class="invoice-item-note">Catatan: ${escapeHTMLText(item.notes)}</div>` : ''}
               </td>
               <td class="text-right">${formatRupiah(item.rentalFee)}</td>
             </tr>
@@ -2073,16 +2151,16 @@ function buildInvoiceHTML(item) {
           </div>
           <div class="invoice-bank-box">
             <strong>Instruksi Pembayaran Transfer:</strong>
-            <span>${appState.settings.bankInfo}</span>
+            <span>${escapeHTMLText(appState.settings.bankInfo)}</span>
           </div>
         </div>
 
         <div class="receipt-sign-area">
-          <div class="receipt-stamp ${st.className}">${st.stamp}</div>
-          <p class="sign-date">${appState.settings.city}, ${formatDateID(item.issueDate)}</p>
+          <div class="receipt-stamp ${st.className}">${escapeHTMLText(st.stamp)}</div>
+          <p class="sign-date">${escapeHTMLText(appState.settings.city)}, ${escapeHTMLText(formatDateID(item.issueDate))}</p>
           <p class="sign-role">Hormat Kami,</p>
           <div class="sign-space"></div>
-          <p class="sign-name">${appState.settings.signerName}</p>
+          <p class="sign-name">${escapeHTMLText(appState.settings.signerName)}</p>
           <p class="sign-company">Vikensa Trans Management</p>
         </div>
       </div>
@@ -2108,13 +2186,13 @@ function buildReceiptHTML(item) {
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
-            <p class="receipt-address">${appState.settings.companyContact}</p>
+            <p class="receipt-address">${escapeHTMLText(appState.settings.companyContact)}</p>
           </div>
         </div>
         <div class="receipt-title-box">
           <span class="receipt-doc-type">KWITANSI PEMBAYARAN</span>
-          <span class="receipt-doc-no">${item.receiptNumber}</span>
-          <span class="receipt-doc-date">${formattedDate}</span>
+          <span class="receipt-doc-no">${escapeHTMLText(item.receiptNumber)}</span>
+          <span class="receipt-doc-date">${escapeHTMLText(formattedDate)}</span>
         </div>
       </div>
 
@@ -2125,8 +2203,8 @@ function buildReceiptHTML(item) {
           <span class="receipt-field-label">Telah Terima Dari</span>
           <span class="receipt-field-sep">:</span>
           <div class="receipt-field-val">
-            <strong>${item.clientName}</strong>
-            <span class="receipt-sub-val">${item.clientPhone}</span>
+            <strong>${escapeHTMLText(item.clientName)}</strong>
+            <span class="receipt-sub-val">${escapeHTMLText(item.clientPhone)}</span>
           </div>
         </div>
 
@@ -2134,7 +2212,7 @@ function buildReceiptHTML(item) {
           <span class="receipt-field-label">Uang Sejumlah</span>
           <span class="receipt-field-sep">:</span>
           <div class="receipt-terbilang-box">
-            <em>${terbilang(item.paidAmount)}</em>
+            <em>${escapeHTMLText(terbilang(item.paidAmount))}</em>
           </div>
         </div>
 
@@ -2142,13 +2220,13 @@ function buildReceiptHTML(item) {
           <span class="receipt-field-label">Untuk Pembayaran</span>
           <span class="receipt-field-sep">:</span>
           <div class="receipt-field-val">
-            <strong>${item.unit}</strong>
+            <strong>${escapeHTMLText(item.unit)}</strong>
             <div class="receipt-detail-list">
-              <span><strong>Rute:</strong> ${item.route}</span>
-              <span><strong>Jadwal:</strong> ${item.duration || '-'}</span>
-              <span><strong>Metode:</strong> ${item.paymentMethod || 'Transfer Bank'}</span>
+              <span><strong>Rute:</strong> ${escapeHTMLText(item.route)}</span>
+              <span><strong>Jadwal:</strong> ${escapeHTMLText(item.duration || '-')}</span>
+              <span><strong>Metode:</strong> ${escapeHTMLText(item.paymentMethod || 'Transfer Bank')}</span>
             </div>
-            ${item.notes ? `<p class="receipt-notes-text">Catatan: ${item.notes}</p>` : ''}
+            ${item.notes ? `<p class="receipt-notes-text">Catatan: ${escapeHTMLText(item.notes)}</p>` : ''}
           </div>
         </div>
       </div>
@@ -2169,15 +2247,15 @@ function buildReceiptHTML(item) {
               <strong>${formatRupiah(remaining)}</strong>
             </div>
           </div>
-          <div class="receipt-bank-note">${appState.settings.bankInfo}</div>
+          <div class="receipt-bank-note">${escapeHTMLText(appState.settings.bankInfo)}</div>
         </div>
 
         <div class="receipt-sign-area">
-          <div class="receipt-stamp ${st.className}">${st.stamp}</div>
-          <p class="sign-date">${appState.settings.city}, ${formattedDate}</p>
+          <div class="receipt-stamp ${st.className}">${escapeHTMLText(st.stamp)}</div>
+          <p class="sign-date">${escapeHTMLText(appState.settings.city)}, ${escapeHTMLText(formattedDate)}</p>
           <p class="sign-role">Hormat Kami,</p>
           <div class="sign-space"></div>
-          <p class="sign-name">${appState.settings.signerName}</p>
+          <p class="sign-name">${escapeHTMLText(appState.settings.signerName)}</p>
           <p class="sign-company">Vikensa Trans Management</p>
         </div>
       </div>
@@ -2410,6 +2488,12 @@ function navigateToRoute(routeKey) {
     }
     evaluateBookingFormConflicts();
   }
+  if (routeKey === 'calculator') {
+    renderFareCalculatorResult();
+  }
+  if (routeKey === 'tariffs') {
+    renderTariffTable();
+  }
   if (routeKey === 'create-receipt') syncLivePreview();
   if (routeKey === 'create-invoice') {
     syncInvoiceLivePreview();
@@ -2472,7 +2556,11 @@ function refreshAllViews() {
   renderHistoryTable();
   renderFleetReminders();
   renderMaintenanceTable();
+  renderTariffTable();
   renderAllCalendars();
+  if (typeof renderFareCalculatorResult === 'function') {
+    renderFareCalculatorResult();
+  }
 }
 
 async function deleteCompliance(unit) {
@@ -2493,6 +2581,10 @@ async function deleteCompliance(unit) {
   }
 
   delete appState.compliance[unit];
+  const compUnitSelect = document.getElementById('comp-unit');
+  if (compUnitSelect && compUnitSelect.value === unit) {
+    populateComplianceInputs(unit);
+  }
   refreshAllViews();
   showToast(`Data Pajak & KIR untuk ${unit} berhasil dihapus.`);
 }
@@ -2523,14 +2615,6 @@ function getLocalDateString(dateObj) {
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
   const d = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
-}
-
-function escapeHTMLText(text) {
-  return String(text ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function syncScheduleDateInputs(dateStr) {
@@ -2705,7 +2789,6 @@ function expandDateRange(startISO, endISO) {
   return dates;
 }
 
-// --- Cek Bentrok Jadwal Armada & Daftar Armada Tersedia ---
 function findScheduleConflicts(startISO, endISO, selectedUnits = [], ignoreScheduleId = null) {
   const units = Array.isArray(selectedUnits)
     ? selectedUnits.map((u) => String(u).trim()).filter(Boolean)
@@ -3438,6 +3521,9 @@ async function refreshScheduledDates() {
   renderAllCalendars();
   evaluateBookingFormConflicts();
   evaluateInvoiceUnitConflict();
+  if (typeof renderFareCalculatorResult === 'function') {
+    renderFareCalculatorResult();
+  }
 }
 
 function setupBookingScheduleForm() {
@@ -3848,6 +3934,520 @@ function initClientAutoFill() {
 }
 
 // ============================================================================
+// 13C. KALKULATOR TARIF SEWA ARMADA & INTEGRASI INVOICE / KWITANSI
+// ============================================================================
+const DEFAULT_UNIT_RATES = {
+  'Toyota Hiace Commuter 14 Seat (V001)': 1350000,
+  'Toyota Hiace Commuter 14 Seat (V002)': 1350000,
+  'Wuling Confero 7 Seat': 550000,
+  'Suzuki Ertiga 7 Seat': 500000
+};
+
+function calculateDurationDays(startISO, endISO) {
+  const start = parseISODate(startISO);
+  const end = parseISODate(endISO || startISO);
+  if (!start) return 1;
+  const effectiveEnd = !end || end < start ? start : end;
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.max(1, Math.round((effectiveEnd - start) / msPerDay) + 1);
+}
+
+function getFareCalculatorState() {
+  const unit = document.getElementById('calc-unit')?.value || FLEET_UNITS[0] || '-';
+  const startDate = document.getElementById('calc-start-date')?.value || getTodayISO();
+  const endDate = document.getElementById('calc-end-date')?.value || startDate;
+  const days = calculateDurationDays(startDate, endDate);
+  const durationLabel = buildAutoScheduleText(startDate, endDate);
+
+  const dailyRate = Math.max(0, Number(document.getElementById('calc-base-rate')?.value) || 0);
+  const extraFee = Math.max(0, Number(document.getElementById('calc-extra-fee')?.value) || 0);
+  const discount = Math.max(0, Number(document.getElementById('calc-discount')?.value) || 0);
+  const dpPercent = Math.min(100, Math.max(0, Number(document.getElementById('calc-dp-percent')?.value) || 50));
+  const route = document.getElementById('calc-route')?.value?.trim() || '-';
+
+  const rentalSubtotal = dailyRate * days;
+  const totalAmount = Math.max(0, rentalSubtotal + extraFee - discount);
+  const dpAmount = Math.round((totalAmount * dpPercent) / 100);
+  const remainingAmount = Math.max(0, totalAmount - dpAmount);
+
+  return {
+    unit,
+    startDate,
+    endDate,
+    days,
+    durationLabel,
+    route,
+    dailyRate,
+    rentalSubtotal,
+    extraFee,
+    discount,
+    totalAmount,
+    dpPercent,
+    dpAmount,
+    remainingAmount
+  };
+}
+
+function renderFareCalculatorResult() {
+  const calc = getFareCalculatorState();
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText('calc-res-duration', calc.durationLabel);
+  setText('calc-res-days', `${calc.days} Hari`);
+  setText('calc-res-subtotal', formatRupiah(calc.rentalSubtotal));
+  setText('calc-res-extra', formatRupiah(calc.extraFee));
+  setText('calc-res-discount', `- ${formatRupiah(calc.discount)}`);
+  setText('calc-res-total', formatRupiah(calc.totalAmount));
+  setText('calc-res-dp', formatRupiah(calc.dpAmount));
+  setText('calc-res-remaining', formatRupiah(calc.remainingAmount));
+  setText('calc-res-terbilang', terbilang(calc.totalAmount));
+
+  renderAvailableFleetBox('calcAvailableFleetBox', calc.startDate, calc.endDate, null);
+  const conflicts = findScheduleConflicts(calc.startDate, calc.endDate, calc.unit ? [calc.unit] : [], null);
+  renderScheduleConflictAlert('calcConflictAlert', conflicts);
+}
+
+function applyFareToInvoiceForm() {
+  const calc = getFareCalculatorState();
+  navigateToRoute('create-invoice');
+  resetInvoiceForm();
+
+  const unitEl = document.getElementById('inv-unit');
+  const startEl = document.getElementById('inv-start-date');
+  const endEl = document.getElementById('inv-end-date');
+  const routeEl = document.getElementById('inv-route');
+  const rentalEl = document.getElementById('inv-rental-fee');
+  const extraEl = document.getElementById('inv-extra-fee');
+  const dpEl = document.getElementById('inv-dp-percent');
+  const notesEl = document.getElementById('inv-notes');
+
+  if (unitEl && Array.from(unitEl.options).some((o) => o.value === calc.unit)) {
+    unitEl.value = calc.unit;
+  }
+  if (startEl) startEl.value = calc.startDate;
+  if (endEl) {
+    endEl.min = calc.startDate;
+    endEl.value = calc.endDate;
+  }
+  if (routeEl && calc.route !== '-') routeEl.value = calc.route;
+  if (rentalEl) rentalEl.value = calc.rentalSubtotal;
+
+  const netExtra = Math.max(0, calc.extraFee - calc.discount);
+  if (extraEl) extraEl.value = netExtra;
+  if (dpEl) {
+    const hasOption = Array.from(dpEl.options).some((o) => Number(o.value) === calc.dpPercent);
+    if (hasOption) dpEl.value = String(calc.dpPercent);
+  }
+  if (notesEl && calc.discount > 0) {
+    notesEl.value = `Termasuk potongan/diskon ${formatRupiah(calc.discount)}.`;
+  }
+
+  syncInvoiceLivePreview();
+  evaluateInvoiceUnitConflict();
+  showToast('Hasil kalkulator tarif berhasil diterapkan ke form Invoice.');
+}
+
+function applyFareToReceiptForm() {
+  const calc = getFareCalculatorState();
+  navigateToRoute('create-receipt');
+  resetCreatorForm();
+
+  const unitEl = document.getElementById('inp-unit');
+  const startEl = document.getElementById('inp-start-date');
+  const endEl = document.getElementById('inp-end-date');
+  const routeEl = document.getElementById('inp-route');
+  const totalEl = document.getElementById('inp-total-amount');
+  const paidEl = document.getElementById('inp-paid-amount');
+  const notesEl = document.getElementById('inp-notes');
+
+  if (unitEl && Array.from(unitEl.options).some((o) => o.value === calc.unit)) {
+    unitEl.value = calc.unit;
+  }
+  if (startEl) startEl.value = calc.startDate;
+  if (endEl) {
+    endEl.min = calc.startDate;
+    endEl.value = calc.endDate;
+  }
+  if (routeEl && calc.route !== '-') routeEl.value = calc.route;
+  if (totalEl) totalEl.value = calc.totalAmount;
+  if (paidEl) paidEl.value = calc.dpAmount;
+  if (notesEl && calc.discount > 0) {
+    notesEl.value = `Estimasi DP ${calc.dpPercent}% (diskon ${formatRupiah(calc.discount)}).`;
+  }
+
+  autoDetectPaymentStatus();
+  syncLivePreview();
+  showToast('Hasil kalkulator tarif berhasil diterapkan ke form Kwitansi.');
+}
+
+function initFareCalculator() {
+  const unitEl = document.getElementById('calc-unit');
+  const rateEl = document.getElementById('calc-base-rate');
+  const startEl = document.getElementById('calc-start-date');
+  const endEl = document.getElementById('calc-end-date');
+  const today = getTodayISO();
+
+  if (unitEl && unitEl.options.length === 0) {
+    FLEET_UNITS.forEach((u) => {
+      const opt = document.createElement('option');
+      opt.value = u;
+      opt.textContent = u;
+      unitEl.appendChild(opt);
+    });
+  }
+
+  if (startEl && !startEl.value) startEl.value = today;
+  if (endEl) {
+    endEl.min = startEl?.value || today;
+    if (!endEl.value) endEl.value = startEl?.value || today;
+  }
+
+  if (unitEl && rateEl && !rateEl.value) {
+    rateEl.value = DEFAULT_UNIT_RATES[unitEl.value] || 0;
+  }
+
+  unitEl?.addEventListener('change', () => {
+    if (rateEl && DEFAULT_UNIT_RATES[unitEl.value] !== undefined) {
+      rateEl.value = DEFAULT_UNIT_RATES[unitEl.value];
+    }
+    renderFareCalculatorResult();
+  });
+
+  startEl?.addEventListener('change', () => {
+    if (endEl && startEl.value) {
+      endEl.min = startEl.value;
+      if (!endEl.value || endEl.value < startEl.value) {
+        endEl.value = startEl.value;
+      }
+    }
+    renderFareCalculatorResult();
+  });
+
+  ['calc-end-date', 'calc-base-rate', 'calc-extra-fee', 'calc-discount', 'calc-dp-percent', 'calc-route'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('input', renderFareCalculatorResult);
+    el?.addEventListener('change', renderFareCalculatorResult);
+  });
+
+  document.getElementById('btn-calc-reset')?.addEventListener('click', () => {
+    const form = document.getElementById('fare-calculator-form');
+    if (form) form.reset();
+    if (startEl) startEl.value = today;
+    if (endEl) {
+      endEl.min = today;
+      endEl.value = today;
+    }
+    if (unitEl && rateEl) {
+      rateEl.value = DEFAULT_UNIT_RATES[unitEl.value] || 0;
+    }
+    const dpEl = document.getElementById('calc-dp-percent');
+    if (dpEl) dpEl.value = '50';
+    renderFareCalculatorResult();
+  });
+
+  document.getElementById('btn-calc-apply-invoice')?.addEventListener('click', applyFareToInvoiceForm);
+  document.getElementById('btn-calc-apply-receipt')?.addEventListener('click', applyFareToReceiptForm);
+
+  renderFareCalculatorResult();
+}
+
+// ============================================================================
+// 13D. MASTER DAFTAR TARIF (SUPABASE CRUD + KALKULATOR / INVOICE / KWITANSI)
+// ============================================================================
+let editingTariffId = null;
+
+function setTariffFormEditMode(isEditing, labelText = '') {
+  const banner = document.getElementById('tariff-edit-banner');
+  const labelEl = document.getElementById('tariff-edit-label');
+  const submitBtn = document.getElementById('btn-tariff-submit');
+
+  if (banner) banner.style.display = isEditing ? 'flex' : 'none';
+  if (labelEl) labelEl.textContent = labelText || '-';
+  if (submitBtn) submitBtn.textContent = isEditing ? 'Simpan Perubahan Tarif' : 'Simpan Tarif';
+}
+
+function resetTariffForm() {
+  const form = document.getElementById('tariff-form');
+  if (form) form.reset();
+  editingTariffId = null;
+  const idEl = document.getElementById('tariff-edit-id');
+  if (idEl) idEl.value = '';
+  const unitEl = document.getElementById('tariff-unit');
+  if (unitEl && unitEl.options.length > 0) {
+    unitEl.selectedIndex = 0;
+  }
+  setTariffFormEditMode(false);
+}
+
+window.editTariff = function (tariffId) {
+  const item = (appState.tariffs || []).find((t) => String(t.id) === String(tariffId));
+  if (!item) {
+    showToast('Data tarif tidak ditemukan.');
+    return;
+  }
+
+  navigateToRoute('tariffs');
+  editingTariffId = item.id;
+
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v ?? '';
+  };
+
+  setVal('tariff-edit-id', item.id);
+  setVal('tariff-unit', item.unitName);
+  setVal('tariff-package', item.packageName);
+  setVal('tariff-duration', item.duration);
+  setVal('tariff-route', item.route);
+  setVal('tariff-price', item.price);
+  setVal('tariff-notes', item.notes);
+
+  setTariffFormEditMode(true, `${item.unitName} • ${item.packageName}`);
+  document.getElementById('tariff-package')?.focus();
+  showToast('Mode edit tarif aktif.');
+};
+
+window.deleteTariff = async function (tariffId) {
+  const item = (appState.tariffs || []).find((t) => String(t.id) === String(tariffId));
+  if (!item) return;
+
+  if (!window.confirm(`Hapus tarif "${item.packageName}" (${item.unitName})?`)) return;
+
+  const { error } = await supabaseClient.from('tariffs').delete().eq('id', tariffId);
+  if (error) {
+    console.error('Gagal hapus tarif:', error);
+    showToast(`Gagal menghapus tarif: ${error.message}`);
+    return;
+  }
+
+  if (String(editingTariffId) === String(tariffId)) {
+    resetTariffForm();
+  }
+  appState.tariffs = appState.tariffs.filter((t) => String(t.id) !== String(tariffId));
+  renderHeaderAndIdentity();
+  renderTariffTable();
+  showToast('Tarif berhasil dihapus.');
+};
+
+window.useTariffInCalculator = function (tariffId) {
+  const item = (appState.tariffs || []).find((t) => String(t.id) === String(tariffId));
+  if (!item) return;
+
+  navigateToRoute('calculator');
+  const unitEl = document.getElementById('calc-unit');
+  const rateEl = document.getElementById('calc-base-rate');
+  const routeEl = document.getElementById('calc-route');
+
+  if (unitEl && Array.from(unitEl.options).some((o) => o.value === item.unitName)) {
+    unitEl.value = item.unitName;
+  }
+  if (rateEl) rateEl.value = Number(item.price) || 0;
+  if (routeEl && item.route && item.route !== '-') routeEl.value = item.route;
+
+  renderFareCalculatorResult();
+  showToast(`Tarif "${item.packageName}" diterapkan ke Kalkulator Tarif.`);
+};
+
+window.useTariffInInvoice = function (tariffId) {
+  const item = (appState.tariffs || []).find((t) => String(t.id) === String(tariffId));
+  if (!item) return;
+
+  navigateToRoute('create-invoice');
+  resetInvoiceForm();
+
+  const unitEl = document.getElementById('inv-unit');
+  const routeEl = document.getElementById('inv-route');
+  const rentalEl = document.getElementById('inv-rental-fee');
+  const notesEl = document.getElementById('inv-notes');
+
+  if (unitEl && Array.from(unitEl.options).some((o) => o.value === item.unitName)) {
+    unitEl.value = item.unitName;
+  }
+  if (routeEl && item.route && item.route !== '-') routeEl.value = item.route;
+  if (rentalEl) rentalEl.value = Number(item.price) || 0;
+  if (notesEl) {
+    notesEl.value = [item.packageName, item.duration, item.notes].filter(Boolean).join(' • ');
+  }
+
+  syncInvoiceLivePreview();
+  evaluateInvoiceUnitConflict();
+  showToast(`Tarif "${item.packageName}" diterapkan ke form Invoice.`);
+};
+
+function renderTariffTable() {
+  const tbody = document.getElementById('tariff-table-tbody');
+  if (!tbody) return;
+
+  const query = (document.getElementById('tariff-search-input')?.value || '').trim().toLowerCase();
+  const unitFilter = document.getElementById('tariff-filter-unit')?.value || 'all';
+
+  const filtered = (appState.tariffs || []).filter((item) => {
+    const matchUnit = unitFilter === 'all' || item.unitName === unitFilter;
+    const matchQuery =
+      !query ||
+      (item.unitName || '').toLowerCase().includes(query) ||
+      (item.packageName || '').toLowerCase().includes(query) ||
+      (item.route || '').toLowerCase().includes(query) ||
+      (item.duration || '').toLowerCase().includes(query);
+    return matchUnit && matchQuery;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-table-cell">Belum ada data tarif di database. Isi formulir di samping lalu klik Simpan Tarif.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const safeId = escapeHTMLText(item.id);
+      return `
+        <tr>
+          <td>
+            <div class="fleet-cell">
+              <span class="fleet-unit">${escapeHTMLText(item.unitName)}</span>
+              ${item.notes ? `<span class="fleet-route">${escapeHTMLText(item.notes)}</span>` : ''}
+            </div>
+          </td>
+          <td><strong>${escapeHTMLText(item.packageName)}</strong></td>
+          <td>${escapeHTMLText(item.duration || '-')}</td>
+          <td>${escapeHTMLText(item.route || '-')}</td>
+          <td class="text-right"><span class="amount-cell">${formatRupiah(item.price)}</span></td>
+          <td class="text-right">
+            <div class="table-actions">
+              <button type="button" class="action-icon-btn" title="Pakai di Kalkulator" onclick="useTariffInCalculator('${safeId}')">
+                <i data-lucide="calculator"></i>
+              </button>
+              <button type="button" class="action-icon-btn convert" title="Buat Invoice dari Tarif" onclick="useTariffInInvoice('${safeId}')">
+                <i data-lucide="file-plus-2"></i>
+              </button>
+              <button type="button" class="action-icon-btn" title="Edit Tarif" onclick="editTariff('${safeId}')">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button type="button" class="action-icon-btn danger" title="Hapus Tarif" onclick="deleteTariff('${safeId}')">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function initTariffController() {
+  const form = document.getElementById('tariff-form');
+  const unitSelect = document.getElementById('tariff-unit');
+  const filterUnitSelect = document.getElementById('tariff-filter-unit');
+
+  if (unitSelect && unitSelect.options.length === 0) {
+    FLEET_UNITS.forEach((u) => {
+      const opt = document.createElement('option');
+      opt.value = u;
+      opt.textContent = u;
+      unitSelect.appendChild(opt);
+    });
+  }
+
+  if (filterUnitSelect && filterUnitSelect.options.length <= 1) {
+    FLEET_UNITS.forEach((u) => {
+      const opt = document.createElement('option');
+      opt.value = u;
+      opt.textContent = u;
+      filterUnitSelect.appendChild(opt);
+    });
+  }
+
+  document.getElementById('tariff-search-input')?.addEventListener('input', renderTariffTable);
+  filterUnitSelect?.addEventListener('change', renderTariffTable);
+  document.getElementById('btn-tariff-reset')?.addEventListener('click', resetTariffForm);
+  document.getElementById('btn-tariff-cancel-edit')?.addEventListener('click', resetTariffForm);
+
+  if (!form || form.dataset.bound === 'true') return;
+  form.dataset.bound = 'true';
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); // Mencegah reload halaman saat klik Simpan Tarif
+
+    const payload = {
+      unitName: document.getElementById('tariff-unit')?.value?.trim() || FLEET_UNITS[0] || '',
+      packageName: document.getElementById('tariff-package')?.value?.trim() || '',
+      duration: document.getElementById('tariff-duration')?.value?.trim() || '1 Hari',
+      route: document.getElementById('tariff-route')?.value?.trim() || '-',
+      price: Number(document.getElementById('tariff-price')?.value) || 0,
+      notes: document.getElementById('tariff-notes')?.value?.trim() || ''
+    };
+
+    if (!payload.packageName || payload.price <= 0) {
+      showToast('Isi nama paket tarif dan nominal harga terlebih dahulu.');
+      return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const currentEditId = editingTariffId || document.getElementById('tariff-edit-id')?.value || '';
+
+      if (currentEditId) {
+        const { data, error } = await supabaseClient
+          .from('tariffs')
+          .update(mapTariffToDB(payload))
+          .eq('id', currentEditId)
+          .select()
+          .maybeSingle();
+
+        if (error) {
+          console.error('Gagal update tarif:', error);
+          showToast(`Gagal mengubah tarif: ${error.message}`);
+          return;
+        }
+
+        const updatedItem = data ? mapTariffFromDB(data) : { ...payload, id: currentEditId };
+        appState.tariffs = appState.tariffs.map((t) =>
+          String(t.id) === String(currentEditId) ? updatedItem : t
+        );
+        resetTariffForm();
+        renderHeaderAndIdentity();
+        renderTariffTable();
+        showToast('Perubahan tarif berhasil disimpan ke Supabase.');
+      } else {
+        const { data, error } = await supabaseClient
+          .from('tariffs')
+          .insert([mapTariffToDB(payload)])
+          .select()
+          .maybeSingle();
+
+        if (error) {
+          console.error('Gagal simpan tarif:', error);
+          showToast(`Gagal menyimpan tarif: ${error.message}`);
+          return;
+        }
+
+        const insertedItem = data
+          ? mapTariffFromDB(data)
+          : { ...payload, id: 'trf-' + Date.now() };
+
+        appState.tariffs.unshift(insertedItem);
+        resetTariffForm();
+        renderHeaderAndIdentity();
+        renderTariffTable();
+        showToast(`Tarif "${insertedItem.packageName}" berhasil disimpan ke Supabase.`);
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  renderTariffTable();
+}
+
+// ============================================================================
 // 14. AUTHENTICATION & BOOTSTRAP APPLICATION
 // ============================================================================
 let appInitialized = false;
@@ -3874,15 +4474,20 @@ async function startAuthenticatedApp(sessionUser = null) {
     initNavigation();
     initDashboardLiveCalendar();
     initClientAutoFill();
+    initFareCalculator();
+    initTariffController();
     appInitialized = true;
   } else {
     populateSettingsForm();
     resetInvoiceForm();
     resetCreatorForm();
+    resetTariffForm();
     setupCalendarEventDelegation();
     setupCalendarMonthNavigation();
     await refreshScheduledDates();
     initClientAutoFill();
+    renderFareCalculatorResult();
+    renderTariffTable();
   }
 
   refreshAllViews();
@@ -3940,6 +4545,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     await supabaseClient.auth.signOut();
     showLoginScreen();
     showToast('Anda telah keluar dari sistem.');
+  });
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || !session) {
+      showLoginScreen();
+    }
   });
 
   const { data: { session } } = await supabaseClient.auth.getSession();
