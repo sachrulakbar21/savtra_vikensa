@@ -1,6 +1,6 @@
 /**
- * VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
- * Cloud Database & Auth Powered by Supabase
+- VIKENSA TRANS INVOICE, RECEIPT & FLEET MAINTENANCE GENERATOR
+- Cloud Database & Auth Powered by Supabase
  */
 
 'use strict';
@@ -108,7 +108,15 @@ function escapeHTMLText(text) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeJSString(value) {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"');
 }
 
 function applyLoggedInAdminProfile(user) {
@@ -252,8 +260,8 @@ function mapTariffFromDB(row) {
   };
 }
 
-function mapTariffToDB(item) {
-  return {
+function mapTariffToDB(item, includeId = false) {
+  const payload = {
     unit_name: item.unitName,
     package_name: item.packageName,
     duration: item.duration,
@@ -262,6 +270,10 @@ function mapTariffToDB(item) {
     notes: item.notes || '',
     updated_at: new Date().toISOString()
   };
+  if (includeId && item.id) {
+    payload.id = item.id;
+  }
+  return payload;
 }
 
 async function loadTariffsFromCloud() {
@@ -357,7 +369,8 @@ function parseISODate(isoStr) {
   if (!isoStr) return null;
   const parts = String(isoStr).slice(0, 10).split('-');
   if (parts.length !== 3) return null;
-  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return Number.isNaN(dateObj.getTime()) ? null : dateObj;
 }
 
 function formatDateID(isoDateString) {
@@ -859,6 +872,35 @@ function handleRestoreJSON(event) {
         const { error } = await supabaseClient.from('maintenance_logs').upsert(parsed.maintenanceLogs.map(mapMaintToDB));
         if (error) throw error;
       }
+      if (Array.isArray(parsed.tariffs) && parsed.tariffs.length > 0) {
+        const tariffRows = parsed.tariffs
+          .filter((t) => t && t.id)
+          .map((t) => mapTariffToDB(mapTariffFromDB(t), true));
+        if (tariffRows.length > 0) {
+          const { error } = await supabaseClient.from('tariffs').upsert(tariffRows);
+          if (error) throw error;
+        }
+      }
+      if (parsed.compliance && typeof parsed.compliance === 'object') {
+        const compRows = Object.entries(parsed.compliance)
+          .filter(([unitKey]) => Boolean(unitKey))
+          .map(([unitKey, comp]) => ({
+            id: unitKey,
+            fleet_unit: unitKey,
+            plate_number: comp?.plate || '-',
+            tax_expiry: comp?.taxDate || null,
+            stnk_expiry: comp?.taxDate || null,
+            kir_expiry: comp?.kirDate || null,
+            kir_date: comp?.kirDate || null,
+            updated_at: new Date().toISOString()
+          }));
+        if (compRows.length > 0) {
+          const { error } = await supabaseClient
+            .from('fleet_compliance')
+            .upsert(compRows, { onConflict: 'fleet_unit' });
+          if (error) throw error;
+        }
+      }
       if (parsed.settings && typeof parsed.settings === 'object') {
         const { error } = await supabaseClient.from('app_settings').upsert({
           id: 1,
@@ -1011,7 +1053,7 @@ function renderInvoiceTable() {
   tbody.innerHTML = filtered
     .map((item) => {
       const st = getInvoiceStatusMeta(item.status);
-      const safeId = escapeHTMLText(item.id);
+      const safeId = escapeJSString(item.id);
       return `
         <tr>
           <td><span class="receipt-no">${escapeHTMLText(item.invoiceNumber)}</span></td>
@@ -1090,7 +1132,7 @@ function renderHistoryTable() {
     .map((item) => {
       const st = getReceiptStatusMeta(item.status);
       const canMarkPaid = item.status !== 'paid';
-      const safeId = escapeHTMLText(item.id);
+      const safeId = escapeJSString(item.id);
       return `
         <tr>
           <td><span class="receipt-no">${escapeHTMLText(item.receiptNumber)}</span></td>
@@ -1220,7 +1262,7 @@ function renderMaintenanceTable() {
 
   tbody.innerHTML = filtered
     .map((log) => {
-      const safeId = escapeHTMLText(log.id);
+      const safeId = escapeJSString(log.id);
       return `
         <tr>
           <td>${escapeHTMLText(formatShortDateID(log.date))}</td>
@@ -1462,7 +1504,8 @@ function initMaintenanceController() {
 // ============================================================================
 function getCurrentInvoiceFormData() {
   const startDateVal = document.getElementById('inv-start-date')?.value || getTodayISO();
-  const endDateVal = document.getElementById('inv-end-date')?.value || startDateVal;
+  const rawEndDateVal = document.getElementById('inv-end-date')?.value || startDateVal;
+  const endDateVal = rawEndDateVal < startDateVal ? startDateVal : rawEndDateVal;
   const computedDuration = buildAutoScheduleText(startDateVal, endDateVal);
 
   const rentalFee = Number(document.getElementById('inv-rental-fee')?.value) || 0;
@@ -1800,7 +1843,8 @@ function autoDetectPaymentStatus() {
 
 function getCurrentFormData() {
   const startDateVal = document.getElementById('inp-start-date')?.value || getTodayISO();
-  const endDateVal = document.getElementById('inp-end-date')?.value || startDateVal;
+  const rawEndDateVal = document.getElementById('inp-end-date')?.value || startDateVal;
+  const endDateVal = rawEndDateVal < startDateVal ? startDateVal : rawEndDateVal;
   const computedDuration = buildAutoScheduleText(startDateVal, endDateVal);
 
   return {
@@ -2075,7 +2119,7 @@ function buildInvoiceHTML(item) {
       <div class="receipt-top-bar"></div>
       <div class="receipt-header">
         <div class="receipt-brand">
-          <img src="./assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" />
+          <img src="./assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
@@ -2182,7 +2226,7 @@ function buildReceiptHTML(item) {
       <div class="receipt-top-bar"></div>
       <div class="receipt-header">
         <div class="receipt-brand">
-          <img src="assets/logo.png" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <img src="./assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
           <div>
             <h2 class="receipt-company">VIKENSA TRANS</h2>
             <p class="receipt-tagline">Your Journey, Our Priority</p>
@@ -2368,11 +2412,19 @@ function initModalAndHistoryControls() {
 
   downloadPdfBtn?.addEventListener('click', () => {
     if (!appState.activeModalDoc) return;
+    if (appState.activeModalDoc.type === 'dispatch') {
+      copyDispatchText(appState.activeModalDoc.id, appState.activeModalDoc.orderId || '');
+      return;
+    }
     window.downloadDocById(appState.activeModalDoc.type, appState.activeModalDoc.id);
   });
 
   waBtn?.addEventListener('click', () => {
     if (!appState.activeModalDoc) return;
+    if (appState.activeModalDoc.type === 'dispatch') {
+      sendDispatchWhatsApp(appState.activeModalDoc.id, appState.activeModalDoc.orderId || '');
+      return;
+    }
     window.shareDocPdfById(appState.activeModalDoc.type, appState.activeModalDoc.id);
   });
 
@@ -2722,7 +2774,7 @@ function resolveScheduleDateRange(row, startISO, rawEndISO) {
   const start = parseISODate(startISO);
   if (!start) return { startISO: '', endISO: '' };
 
-  let end = parseISODate(rawEndISO);
+  const end = parseISODate(rawEndISO);
   if (end && end >= start) {
     return {
       startISO: getLocalDateString(start),
@@ -3213,7 +3265,8 @@ function openBookingDetailPopup(dateStr) {
       const routeText = rec.pickup && rec.destination
         ? `${rec.pickup} → ${rec.destination}`
         : (rec.pickup || rec.destination || '-');
-      const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+      const safeId = escapeJSString(rec.id ?? '');
+      const safeDate = escapeJSString(dateStr);
       const hasId = rec.id !== '' && rec.id !== undefined && rec.id !== null;
       const rangeText = rec.startDate && rec.endDate && rec.startDate !== rec.endDate
         ? `${formatShortDateID(rec.startDate)} – ${formatShortDateID(rec.endDate)}`
@@ -3228,8 +3281,9 @@ function openBookingDetailPopup(dateStr) {
             </div>
             ${hasId
               ? `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                  <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${dateStr}')">Edit</button>
-                  <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${dateStr}')">Hapus</button>
+                  <button type="button" class="booking-popup-edit-btn" onclick="closeBookingDetailPopup(); openDispatchModal('${safeDate}', '${safeId}')">Surat Jalan</button>
+                  <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${safeDate}')">Edit</button>
+                  <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${safeDate}')">Hapus</button>
                 </div>`
               : ''}
           </div>
@@ -3306,6 +3360,7 @@ function renderSelectedDateDetails() {
 
   const items = schedulesByDateMap.get(activeBookingDate) || [];
   const dateLabel = formatDateID(activeBookingDate);
+  const safeActiveDate = escapeJSString(activeBookingDate);
 
   const html = items.length > 0
     ? `
@@ -3316,15 +3371,16 @@ function renderSelectedDateDetails() {
       <ul class="selected-schedule-items">
         ${items.map((entry) => {
           const rec = typeof entry === 'string' ? { detailLabel: entry } : entry;
-          const safeId = String(rec.id ?? '').replace(/'/g, "\\'");
+          const safeId = escapeJSString(rec.id ?? '');
           const hasId = rec.id !== '' && rec.id !== undefined && rec.id !== null;
           return `
             <li style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <span>${escapeHTMLText(rec.detailLabel || entry)}</span>
               ${hasId
                 ? `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                    <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${activeBookingDate}')">Edit</button>
-                    <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${activeBookingDate}')">Hapus</button>
+                    <button type="button" class="booking-popup-edit-btn" onclick="openDispatchModal('${safeActiveDate}', '${safeId}')">Surat Jalan</button>
+                    <button type="button" class="booking-popup-edit-btn" onclick="startEditBookingSchedule('${safeId}', '${safeActiveDate}')">Edit</button>
+                    <button type="button" class="booking-popup-delete-btn" onclick="deleteBookingSchedule('${safeId}', '${safeActiveDate}')">Hapus</button>
                   </div>`
                 : ''}
             </li>
@@ -3955,7 +4011,8 @@ function calculateDurationDays(startISO, endISO) {
 function getFareCalculatorState() {
   const unit = document.getElementById('calc-unit')?.value || FLEET_UNITS[0] || '-';
   const startDate = document.getElementById('calc-start-date')?.value || getTodayISO();
-  const endDate = document.getElementById('calc-end-date')?.value || startDate;
+  const rawEndDate = document.getElementById('calc-end-date')?.value || startDate;
+  const endDate = rawEndDate < startDate ? startDate : rawEndDate;
   const days = calculateDurationDays(startDate, endDate);
   const durationLabel = buildAutoScheduleText(startDate, endDate);
 
@@ -4303,7 +4360,7 @@ function renderTariffTable() {
 
   tbody.innerHTML = filtered
     .map((item) => {
-      const safeId = escapeHTMLText(item.id);
+      const safeId = escapeJSString(item.id);
       return `
         <tr>
           <td>
@@ -4372,7 +4429,7 @@ function initTariffController() {
   form.dataset.bound = 'true';
 
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); // Mencegah reload halaman saat klik Simpan Tarif
+    e.preventDefault();
 
     const payload = {
       unitName: document.getElementById('tariff-unit')?.value?.trim() || FLEET_UNITS[0] || '',
@@ -4397,7 +4454,7 @@ function initTariffController() {
       if (currentEditId) {
         const { data, error } = await supabaseClient
           .from('tariffs')
-          .update(mapTariffToDB(payload))
+          .update(mapTariffToDB(payload, false))
           .eq('id', currentEditId)
           .select()
           .maybeSingle();
@@ -4419,7 +4476,7 @@ function initTariffController() {
       } else {
         const { data, error } = await supabaseClient
           .from('tariffs')
-          .insert([mapTariffToDB(payload)])
+          .insert([mapTariffToDB(payload, false)])
           .select()
           .maybeSingle();
 
@@ -4451,48 +4508,58 @@ function initTariffController() {
 // 14. AUTHENTICATION & BOOTSTRAP APPLICATION
 // ============================================================================
 let appInitialized = false;
+let authBootInProgress = false;
 
 async function startAuthenticatedApp(sessionUser = null) {
-  const authScreen = document.getElementById('auth-screen');
-  if (authScreen) authScreen.style.display = 'none';
+  if (authBootInProgress) return;
+  authBootInProgress = true;
 
-  await loadStateFromCloud();
+  try {
+    const authScreen = document.getElementById('auth-screen');
+    if (authScreen) authScreen.style.display = 'none';
 
-  let currentUser = sessionUser;
-  if (!currentUser) {
-    const { data } = await supabaseClient.auth.getUser();
-    currentUser = data?.user || null;
-  }
-  applyLoggedInAdminProfile(currentUser);
+    await loadStateFromCloud();
 
-  if (!appInitialized) {
-    initInvoiceForm();
-    initCreatorForm();
-    initMaintenanceController();
-    initModalAndHistoryControls();
-    initSettingsForm();
-    initNavigation();
-    initDashboardLiveCalendar();
-    initClientAutoFill();
-    initFareCalculator();
-    initTariffController();
-    appInitialized = true;
-  } else {
-    populateSettingsForm();
-    resetInvoiceForm();
-    resetCreatorForm();
-    resetTariffForm();
-    setupCalendarEventDelegation();
-    setupCalendarMonthNavigation();
-    await refreshScheduledDates();
-    initClientAutoFill();
-    renderFareCalculatorResult();
-    renderTariffTable();
-  }
+    let currentUser = sessionUser;
+    if (!currentUser) {
+      const { data } = await supabaseClient.auth.getUser();
+      currentUser = data?.user || null;
+    }
+    applyLoggedInAdminProfile(currentUser);
 
-  refreshAllViews();
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
+    if (!appInitialized) {
+      initInvoiceForm();
+      initCreatorForm();
+      initMaintenanceController();
+      initModalAndHistoryControls();
+      initSettingsForm();
+      initNavigation();
+      initDashboardLiveCalendar();
+      initClientAutoFill();
+      initFareCalculator();
+      initTariffController();
+      initDispatchFeature();
+      appInitialized = true;
+    } else {
+      populateSettingsForm();
+      resetInvoiceForm();
+      resetCreatorForm();
+      resetTariffForm();
+      setupCalendarEventDelegation();
+      setupCalendarMonthNavigation();
+      await refreshScheduledDates();
+      initClientAutoFill();
+      renderFareCalculatorResult();
+      renderTariffTable();
+      initDispatchFeature();
+    }
+
+    refreshAllViews();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  } finally {
+    authBootInProgress = false;
   }
 }
 
@@ -4560,3 +4627,342 @@ document.addEventListener('DOMContentLoaded', async () => {
     showLoginScreen();
   }
 });
+
+// ============================================================================
+// 15. DAILY DISPATCH / SURAT JALAN INSTAN (1 ORDER = 1 SURAT JALAN)
+// ============================================================================
+function buildDispatchCode(dateStr, orderIndex = null) {
+  const clean = String(dateStr || getTodayISO()).replace(/-/g, '');
+  if (orderIndex !== null && orderIndex !== undefined) {
+    return `VKS/SJ/${clean}-${String(orderIndex + 1).padStart(2, '0')}`;
+  }
+  return `VKS/SJ/${clean}`;
+}
+
+function findPaymentHintForBooking(rec) {
+  const customerKey = (rec.customer || '').trim().toLowerCase();
+  if (!customerKey) return 'Cek Admin';
+
+  const unitTokens = String(rec.unit || '')
+    .split(',')
+    .map((u) => u.trim().toLowerCase())
+    .filter(Boolean);
+
+  const clientReceipts = (appState.receipts || []).filter((r) => {
+    const rClient = (r.clientName || '').trim().toLowerCase();
+    return rClient === customerKey || rClient.includes(customerKey) || customerKey.includes(rClient);
+  });
+
+  if (clientReceipts.length > 0) {
+    // Prioritaskan kwitansi yang cocok tanggal sewanya & unitnya
+    const scored = clientReceipts
+      .map((r) => {
+        let score = 0;
+        const rClient = (r.clientName || '').trim().toLowerCase();
+        if (rClient === customerKey) score += 10;
+
+        const rUnit = (r.unit || '').toLowerCase();
+        if (unitTokens.some((tok) => rUnit.includes(tok))) score += 5;
+
+        const sameStart = rec.startDate && r.startDate && rec.startDate === r.startDate;
+        const sameDate = rec.startDate && r.date && rec.startDate === r.date;
+        if (sameStart) score += 8;
+        else if (sameDate) score += 4;
+
+        return { r, score };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const matchedReceipt = scored[0].r;
+    const st = getReceiptStatusMeta(matchedReceipt.status);
+    return `${st.stamp} (${formatRupiah(matchedReceipt.paidAmount)} / ${formatRupiah(matchedReceipt.totalAmount)})`;
+  }
+
+  const matchedInvoice = (appState.invoices || []).find((inv) => {
+    const invClient = (inv.clientName || '').trim().toLowerCase();
+    return invClient === customerKey || invClient.includes(customerKey);
+  });
+
+  if (matchedInvoice) {
+    const st = getInvoiceStatusMeta(matchedInvoice.status);
+    return `INV: ${st.stamp} (${formatRupiah(matchedInvoice.totalAmount)})`;
+  }
+
+  return 'Cek Admin';
+}
+
+function getDispatchItemsForDate(dateStr) {
+  const rawItems = schedulesByDateMap.get(dateStr) || [];
+  return rawItems.map((entry, idx) => {
+    const rec = typeof entry === 'string' ? { detailLabel: entry } : entry;
+    const units = String(rec.unit || '')
+      .split(',')
+      .map((u) => u.trim())
+      .filter(Boolean);
+
+    const plates = units.length > 0
+      ? units.map((u) => appState.compliance?.[u]?.plate || '-').join(', ')
+      : '-';
+
+    const routeText = rec.pickup && rec.destination
+      ? `${rec.pickup} → ${rec.destination}`
+      : (rec.pickup || rec.destination || '-');
+
+    const rangeText = rec.startDate && rec.endDate && rec.startDate !== rec.endDate
+      ? `${formatShortDateID(rec.startDate)} – ${formatShortDateID(rec.endDate)}`
+      : formatShortDateID(rec.startDate || dateStr);
+
+    return {
+      no: idx + 1,
+      id: String(rec.id || idx + 1),
+      docCode: buildDispatchCode(dateStr, idx),
+      customer: rec.customer || `Penyewa #${idx + 1}`,
+      driver: rec.driver || 'Belum ditentukan',
+      unit: rec.unit || '-',
+      plates,
+      route: routeText,
+      rangeText,
+      paymentHint: findPaymentHintForBooking(rec)
+    };
+  });
+}
+
+function buildDispatchWhatsAppText(dateStr, orderId = '') {
+  const items = getDispatchItemsForDate(dateStr);
+  const selected = orderId
+    ? items.find((it) => String(it.id) === String(orderId))
+    : items[0];
+
+  if (!selected) {
+    return (
+      `*SURAT JALAN — VIKENSA TRANS*\n` +
+      `Tanggal: *${formatDateID(dateStr)}*\n` +
+      `Belum ada jadwal keberangkatan.`
+    );
+  }
+
+  return (
+    `*SURAT JALAN — VIKENSA TRANS*\n` +
+    `No. Surat Jalan: *${selected.docCode}*\n` +
+    `Tanggal: *${formatDateID(dateStr)}*\n` +
+    `────────────────────────\n` +
+    `• *Unit:* ${selected.unit}\n` +
+    `• *Plat:* ${selected.plates}\n` +
+    `• *Penyewa:* ${selected.customer}\n` +
+    `• *Rute:* ${selected.route}\n` +
+    `• *Periode:* ${selected.rangeText}\n` +
+    `• *Driver:* ${selected.driver}\n` +
+    `• *Pembayaran:* ${selected.paymentHint}\n` +
+    `────────────────────────\n` +
+    `_Admin: ${appState.settings.signerName}_`
+  );
+}
+
+function buildSingleDispatchSheetHTML(dateStr, item) {
+  return `
+    <div class="receipt-paper">
+      <div class="receipt-top-bar"></div>
+      <div class="receipt-header">
+        <div class="receipt-brand">
+          <img src="./assets/logo.PNG" alt="Vikensa Trans" class="receipt-logo" crossorigin="anonymous" onerror="this.style.display='none';" />
+          <div>
+            <h2 class="receipt-company">VIKENSA TRANS</h2>
+            <p class="receipt-tagline">Surat Jalan Armada</p>
+            <p class="receipt-address">${escapeHTMLText(appState.settings.companyContact)}</p>
+          </div>
+        </div>
+        <div class="receipt-title-box">
+          <span class="receipt-doc-type">SURAT JALAN</span>
+          <span class="receipt-doc-no">${escapeHTMLText(item.docCode)}</span>
+          <span class="receipt-doc-date">Tanggal: ${escapeHTMLText(formatDateID(dateStr))}</span>
+        </div>
+      </div>
+
+      <div class="receipt-divider"></div>
+
+      <div class="receipt-body">
+        <div class="receipt-row">
+          <span class="receipt-field-label">Penyewa</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val"><strong>${escapeHTMLText(item.customer)}</strong></div>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-field-label">Unit &amp; Plat</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">
+            <strong>${escapeHTMLText(item.unit)}</strong>
+            <span class="receipt-sub-val">Plat: ${escapeHTMLText(item.plates)}</span>
+          </div>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-field-label">Rute</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">${escapeHTMLText(item.route)}</div>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-field-label">Periode</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">${escapeHTMLText(item.rangeText)}</div>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-field-label">Driver</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val">${escapeHTMLText(item.driver)}</div>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-field-label">Status Bayar</span>
+          <span class="receipt-field-sep">:</span>
+          <div class="receipt-field-val"><strong>${escapeHTMLText(item.paymentHint)}</strong></div>
+        </div>
+      </div>
+
+      <div class="receipt-summary-grid">
+        <div class="receipt-payment-box">
+          <div class="invoice-bank-box">
+            <strong>Checklist Keberangkatan:</strong>
+            <span>Pastikan BBM aman, kebersihan unit siap, dokumen STNK/KIR lengkap, dan konfirmasi titik jemput H-1.</span>
+          </div>
+        </div>
+        <div class="receipt-sign-area">
+          <p class="sign-date">${escapeHTMLText(appState.settings.city)}, ${escapeHTMLText(formatDateID(dateStr))}</p>
+          <p class="sign-role">Disetujui Oleh,</p>
+          <div class="sign-space"></div>
+          <p class="sign-name">${escapeHTMLText(appState.settings.signerName)}</p>
+          <p class="sign-company">Dispatcher Vikensa Trans</p>
+        </div>
+      </div>
+
+      <div class="receipt-footer-bar">
+        <span>Dokumen internal dispatch armada Vikensa Trans — 1 orderan 1 surat jalan.</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildDispatchSheetHTML(dateStr, orderId = '') {
+  const items = getDispatchItemsForDate(dateStr);
+  if (items.length === 0) {
+    return `
+      <div class="receipt-paper">
+        <div class="receipt-top-bar"></div>
+        <div class="receipt-body" style="padding:24px; text-align:center;">
+          Tidak ada jadwal keberangkatan pada tanggal ${escapeHTMLText(formatDateID(dateStr))}.
+        </div>
+      </div>
+    `;
+  }
+
+  const activeItem = (orderId && items.find((it) => String(it.id) === String(orderId))) || items[0];
+  const switcherHtml = items.length > 1
+    ? `
+      <div class="no-print" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        ${items.map((it) => {
+          const isActive = String(it.id) === String(activeItem.id);
+          const safeDate = escapeJSString(dateStr);
+          const safeOrderId = escapeJSString(it.id);
+          return `
+            <button
+              type="button"
+              class="${isActive ? 'btn-primary' : 'btn-secondary'}"
+              onclick="openDispatchModal('${safeDate}', '${safeOrderId}')"
+            >
+              Surat #${it.no}: ${escapeHTMLText(it.customer)}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `
+    : '';
+
+  return switcherHtml + buildSingleDispatchSheetHTML(dateStr, activeItem);
+}
+
+window.openDispatchModal = function (dateStr = activeBookingDate, orderId = '') {
+  const cleanDate = dateStr || activeBookingDate || getTodayISO();
+  const items = getDispatchItemsForDate(cleanDate);
+  const activeItem = (orderId && items.find((it) => String(it.id) === String(orderId))) || items[0] || null;
+  const resolvedOrderId = activeItem ? String(activeItem.id) : '';
+
+  const modal = document.getElementById('receipt-modal');
+  const modalTitle = document.getElementById('modal-title');
+  const modalSub = document.getElementById('modal-receipt-subtitle');
+  const modalBody = document.getElementById('modal-receipt-body');
+
+  appState.activeModalDoc = { type: 'dispatch', id: cleanDate, orderId: resolvedOrderId };
+  if (modalTitle) {
+    modalTitle.textContent = activeItem
+      ? `Surat Jalan — ${activeItem.customer}`
+      : 'Surat Jalan / Daily Dispatch';
+  }
+  if (modalSub) {
+    modalSub.textContent = activeItem
+      ? `${activeItem.docCode} • ${formatDateID(cleanDate)}`
+      : `${buildDispatchCode(cleanDate)} • ${formatDateID(cleanDate)}`;
+  }
+  if (modalBody) {
+    modalBody.innerHTML = buildDispatchSheetHTML(cleanDate, resolvedOrderId);
+    modalBody.scrollTop = 0;
+  }
+  if (modal) {
+    modal.classList.add('active');
+    modal.scrollTop = 0;
+  }
+};
+
+window.copyDispatchText = async function (dateStr = activeBookingDate, orderId = '') {
+  const text = buildDispatchWhatsAppText(dateStr || activeBookingDate || getTodayISO(), orderId);
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Teks Surat Jalan berhasil disalin ke clipboard.');
+  } catch (_) {
+    window.prompt('Salin teks Surat Jalan berikut:', text);
+  }
+};
+
+window.sendDispatchWhatsApp = function (dateStr = activeBookingDate, orderId = '') {
+  const text = buildDispatchWhatsAppText(dateStr || activeBookingDate || getTodayISO(), orderId);
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
+
+function initDispatchFeature() {
+  const popupFooter = document.querySelector('#bookingDetailPopup .booking-popup-footer');
+  if (popupFooter && !document.getElementById('bookingPopupDispatchBtn')) {
+    const dispatchBtn = document.createElement('button');
+    dispatchBtn.type = 'button';
+    dispatchBtn.id = 'bookingPopupDispatchBtn';
+    dispatchBtn.className = 'btn-secondary';
+    dispatchBtn.textContent = 'Surat Jalan / Copy WA';
+    dispatchBtn.addEventListener('click', () => {
+      const targetDate = activeBookingDate || getTodayISO();
+      openDispatchModal(targetDate);
+    });
+    popupFooter.insertBefore(dispatchBtn, popupFooter.firstChild);
+  }
+
+  const scheduleView = document.getElementById('view-schedules');
+  if (scheduleView && !document.getElementById('dispatchToolbarCard')) {
+    const toolbar = document.createElement('div');
+    toolbar.id = 'dispatchToolbarCard';
+    toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px;';
+    toolbar.innerHTML = `
+      <button type="button" id="btn-open-dispatch-sheet" class="btn-secondary">Preview Surat Jalan</button>
+      <button type="button" id="btn-copy-dispatch-wa" class="btn-secondary">Copy Teks WA Dispatch</button>
+      <button type="button" id="btn-send-dispatch-wa" class="btn-primary">Kirim Dispatch ke WA</button>
+    `;
+    scheduleView.prepend(toolbar);
+
+    document.getElementById('btn-open-dispatch-sheet')?.addEventListener('click', () => {
+      const d = document.getElementById('bookingStartDateInput')?.value || activeBookingDate;
+      openDispatchModal(d);
+    });
+    document.getElementById('btn-copy-dispatch-wa')?.addEventListener('click', () => {
+      const d = document.getElementById('bookingStartDateInput')?.value || activeBookingDate;
+      copyDispatchText(d);
+    });
+    document.getElementById('btn-send-dispatch-wa')?.addEventListener('click', () => {
+      const d = document.getElementById('bookingStartDateInput')?.value || activeBookingDate;
+      sendDispatchWhatsApp(d);
+    });
+  }
+}

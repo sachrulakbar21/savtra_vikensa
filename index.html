@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VIKENSA TRANS — Sistem Administrasi Invoice, Kwitansi &amp; Armada</title>
+  <title>VIKENSA TRANS — Sistem Administrasi Invoice, Kwitansi, Surat Jalan &amp; Armada</title>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,13 +28,7 @@
       margin-bottom: 24px;
     }
 
-    #view-dashboard .dashboard-booking-card {
-      margin-top: 24px;
-      margin-bottom: 24px;
-      padding: 22px 24px;
-      border-radius: 16px;
-    }
-
+    #view-dashboard .dashboard-booking-card,
     #view-dashboard .panel-card {
       margin-top: 24px;
       margin-bottom: 24px;
@@ -52,45 +46,272 @@
       gap: 8px;
     }
 
+    /* ==================== HEADER PROFILE DROPDOWN & VIEW-PROFILE ==================== */
+    .profile-menu-wrap {
+      position: relative;
+    }
+
+    .profile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px 5px 14px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.95);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .profile-chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(212, 175, 55, 0.75);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    .profile-chip-text {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    .profile-chip-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+
+    .profile-chip-role {
+      font-size: 0.72rem;
+      color: #64748B;
+    }
+
+    .profile-avatar-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      padding: 2px;
+      background: linear-gradient(135deg, #F3D27A, #B8860B);
+      flex-shrink: 0;
+    }
+
+    .profile-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #0B192C;
+      color: #F3D27A;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .profile-status-dot {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #10B981;
+      border: 2px solid #FFFFFF;
+    }
+
+    .profile-chevron {
+      width: 16px;
+      height: 16px;
+      color: #64748B;
+      transition: transform 0.2s ease;
+    }
+
+    .profile-chip[aria-expanded="true"] .profile-chevron {
+      transform: rotate(180deg);
+    }
+
+    .profile-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 236px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+      padding: 6px;
+      z-index: 1200;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .profile-dropdown.open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .profile-dropdown-header {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .profile-dropdown-header strong {
+      font-size: 0.88rem;
+      color: #0F172A;
+    }
+
+    .profile-dropdown-header span {
+      font-size: 0.74rem;
+      color: #64748B;
+      word-break: break-all;
+    }
+
+    .profile-dropdown-divider {
+      height: 1px;
+      background: #F1F5F9;
+      margin: 4px 0;
+    }
+
+    .profile-dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      color: #334155;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .profile-dropdown-item svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .profile-dropdown-item:hover {
+      background: #F8FAFC;
+      color: #0F172A;
+    }
+
+    .profile-dropdown-item.danger {
+      color: #DC2626;
+    }
+
+    .profile-dropdown-item.danger:hover {
+      background: #FEF2F2;
+    }
+
+    .profile-page-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .profile-page-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .profile-hero-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .profile-hero-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      background: #0B192C;
+      color: #F3D27A;
+      border: 3px solid #D4AF37;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    .profile-muted {
+      font-size: 0.82rem;
+      color: #64748B;
+      margin: 0;
+    }
+
+    .profile-meta-list {
+      width: 100%;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #F1F5F9;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .profile-meta-list div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.8rem;
+    }
+
+    .profile-meta-list span {
+      color: #64748B;
+    }
+
+    .profile-meta-list strong {
+      color: #0F172A;
+    }
+
+    .profile-badge-active {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+    }
+
     /* ==================== FULL-VIEWPORT ANIMATED LOGIN SCREEN ==================== */
     @keyframes authStageIn {
-      0% {
-        opacity: 0;
-        transform: translateY(14px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes authItemReveal {
-      0% {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes authOrbFloat {
-      0%, 100% {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(22px, -18px, 0) scale(1.08);
-      }
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(22px, -18px, 0) scale(1.08); }
     }
 
     @keyframes authGoldSweep {
-      0% {
-        transform: translateX(-130%) skewX(-18deg);
-      }
-      55%, 100% {
-        transform: translateX(240%) skewX(-18deg);
-      }
+      0% { transform: translateX(-130%) skewX(-18deg); }
+      55%, 100% { transform: translateX(240%) skewX(-18deg); }
     }
 
     @keyframes authShake {
@@ -152,8 +373,6 @@
       border-radius: 0;
       overflow: hidden;
       background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF5 100%);
-      border: none;
-      box-shadow: none;
       animation: authStageIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
@@ -337,10 +556,6 @@
       width: 100%;
       max-width: 460px;
       padding: 8px 0;
-      border-radius: 0;
-      border: none;
-      border-top: none;
-      box-shadow: none;
       background: transparent;
       position: relative;
     }
@@ -387,13 +602,8 @@
       animation: authItemReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    #login-form .form-group:nth-of-type(1) {
-      animation-delay: 0.14s;
-    }
-
-    #login-form .form-group:nth-of-type(2) {
-      animation-delay: 0.2s;
-    }
+    #login-form .form-group:nth-of-type(1) { animation-delay: 0.14s; }
+    #login-form .form-group:nth-of-type(2) { animation-delay: 0.2s; }
 
     #login-form .form-control {
       min-height: 46px;
@@ -453,12 +663,7 @@
       left: 0;
       width: 48%;
       height: 100%;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(226, 190, 82, 0.34),
-        transparent
-      );
+      background: linear-gradient(90deg, transparent, rgba(226, 190, 82, 0.34), transparent);
       animation: authGoldSweep 4.2s ease-in-out infinite;
       pointer-events: none;
     }
@@ -468,34 +673,17 @@
     }
 
     @media (max-width: 900px) {
-      .auth-split-shell {
-        grid-template-columns: 1fr;
-      }
-
+      .auth-split-shell { grid-template-columns: 1fr; }
       .auth-showcase-panel {
         padding: 22px 24px 18px;
         gap: 10px;
         border-right: none;
         border-bottom: 1px solid rgba(197, 155, 39, 0.28);
       }
-
-      .auth-showcase-heading {
-        font-size: 1.28rem;
-      }
-
-      .auth-showcase-features,
-      .auth-showcase-footer {
-        display: none;
-      }
-
-      .auth-form-pane {
-        padding: 24px 20px;
-        align-items: center;
-      }
-
-      .auth-card {
-        max-width: 440px;
-      }
+      .auth-showcase-heading { font-size: 1.28rem; }
+      .auth-showcase-features, .auth-showcase-footer { display: none; }
+      .auth-form-pane { padding: 24px 20px; align-items: center; }
+      .auth-card { max-width: 440px; }
     }
 
     /* ==================== KPI CARD INTERAKTIF & POPUP RINCIAN ==================== */
@@ -567,35 +755,11 @@
       gap: 12px;
     }
 
-    .kpi-detail-main {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .kpi-detail-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #0B192C;
-    }
-
-    .kpi-detail-sub {
-      font-size: 0.76rem;
-      color: #64748B;
-    }
-
-    .kpi-detail-right {
-      text-align: right;
-      flex-shrink: 0;
-    }
-
-    .kpi-detail-amount {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #0B192C;
-      font-variant-numeric: tabular-nums;
-    }
+    .kpi-detail-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .kpi-detail-title { font-size: 0.85rem; font-weight: 700; color: #0B192C; }
+    .kpi-detail-sub { font-size: 0.76rem; color: #64748B; }
+    .kpi-detail-right { text-align: right; flex-shrink: 0; }
+    .kpi-detail-amount { font-size: 0.85rem; font-weight: 800; color: #0B192C; font-variant-numeric: tabular-nums; }
 
     /* ==================== PICKER BULAN & TAHUN PADA KALENDER ==================== */
     .js-calendar-month.booking-month-label {
@@ -633,9 +797,7 @@
       display: none;
     }
 
-    .month-picker-popover.active {
-      display: block;
-    }
+    .month-picker-popover.active { display: block; }
 
     .month-picker-header {
       display: flex;
@@ -645,12 +807,7 @@
       gap: 8px;
     }
 
-    .month-picker-year {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: #0B192C;
-      font-variant-numeric: tabular-nums;
-    }
+    .month-picker-year { font-size: 0.92rem; font-weight: 800; color: #0B192C; font-variant-numeric: tabular-nums; }
 
     .month-picker-nav-btn {
       width: 30px;
@@ -666,10 +823,7 @@
       justify-content: center;
     }
 
-    .month-picker-nav-btn:hover {
-      background: #FEF3C7;
-      border-color: #E5C158;
-    }
+    .month-picker-nav-btn:hover { background: #FEF3C7; border-color: #E5C158; }
 
     .month-picker-grid {
       display: grid;
@@ -690,27 +844,83 @@
       transition: all 0.14s ease;
     }
 
-    .month-picker-item:hover {
-      background: #FEF3C7;
-      border-color: #E5C158;
+    .month-picker-item:hover { background: #FEF3C7; border-color: #E5C158; }
+    .month-picker-item.is-selected { background: #0F2342; color: #FFFFFF; border-color: #0F2342; }
+
+    /* ==================== SURAT JALAN PER ORDERAN ==================== */
+    .sj-order-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: #0B192C;
+      color: #F3D27A;
+      border: 1px solid #D4AF37;
     }
 
-    .month-picker-item.is-selected {
-      background: #0F2342;
-      color: #FFFFFF;
-      border-color: #0F2342;
+    .sj-meta-box {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      margin: 12px 0 14px;
+      font-size: 0.82rem;
     }
+
+    .sj-meta-item span {
+      display: block;
+      font-size: 0.7rem;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    .sj-meta-item strong {
+      color: #0B192C;
+      font-weight: 700;
+    }
+
+    .sj-units-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .sj-unit-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #FFFDF5;
+      border: 1px solid #E5C158;
+      color: #0B192C;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .sj-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .sj-status-pill.draft { background: #F1F5F9; color: #334155; }
+    .sj-status-pill.dispatched { background: #FEF3C7; color: #92400E; }
+    .sj-status-pill.completed { background: #ECFDF5; color: #047857; }
 
     /* ==================== KALKULATOR TARIF JARAK & BBM ==================== */
-    .calc-address-field {
-      position: relative;
-    }
-
-    .calc-dest-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .calc-address-field { position: relative; }
+    .calc-dest-stack { display: flex; flex-direction: column; gap: 12px; }
 
     .calc-dest-row {
       display: flex;
@@ -730,11 +940,7 @@
       margin-bottom: 2px;
     }
 
-    .calc-dest-row-label {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: #0B192C;
-    }
+    .calc-dest-row-label { font-size: 0.76rem; font-weight: 700; color: #0B192C; }
 
     .calc-remove-dest-btn {
       border: 1px solid #FECACA;
@@ -750,9 +956,7 @@
       gap: 4px;
     }
 
-    .calc-remove-dest-btn:hover {
-      background: #FEE2E2;
-    }
+    .calc-remove-dest-btn:hover { background: #FEE2E2; }
 
     .calc-add-dest-btn {
       align-self: flex-start;
@@ -770,9 +974,7 @@
       transition: background-color 0.15s ease;
     }
 
-    .calc-add-dest-btn:hover {
-      background: #FEF3C7;
-    }
+    .calc-add-dest-btn:hover { background: #FEF3C7; }
 
     .calc-suggestions-list {
       position: absolute;
@@ -789,9 +991,7 @@
       display: none;
     }
 
-    .calc-suggestions-list.active {
-      display: block;
-    }
+    .calc-suggestions-list.active { display: block; }
 
     .calc-suggestion-btn {
       width: 100%;
@@ -807,25 +1007,10 @@
       gap: 2px;
     }
 
-    .calc-suggestion-btn:last-child {
-      border-bottom: none;
-    }
-
-    .calc-suggestion-btn:hover {
-      background: #FDFBF3;
-    }
-
-    .calc-suggestion-btn strong {
-      font-size: 0.81rem;
-      color: #0B192C;
-      font-weight: 700;
-    }
-
-    .calc-suggestion-btn span {
-      font-size: 0.73rem;
-      color: #64748B;
-      line-height: 1.35;
-    }
+    .calc-suggestion-btn:last-child { border-bottom: none; }
+    .calc-suggestion-btn:hover { background: #FDFBF3; }
+    .calc-suggestion-btn strong { font-size: 0.81rem; color: #0B192C; font-weight: 700; }
+    .calc-suggestion-btn span { font-size: 0.73rem; color: #64748B; line-height: 1.35; }
 
     .calc-coord-badge {
       display: inline-flex;
@@ -878,12 +1063,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .calc-total-display span {
-      display: block;
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.72);
-    }
-
+    .calc-total-display span { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.72); }
     .calc-total-display strong {
       display: block;
       margin-top: 2px;
@@ -908,12 +1088,7 @@
       padding: 10px 12px;
     }
 
-    .calc-stat-box span {
-      display: block;
-      font-size: 0.71rem;
-      color: rgba(255, 255, 255, 0.68);
-    }
-
+    .calc-stat-box span { display: block; font-size: 0.71rem; color: rgba(255, 255, 255, 0.68); }
     .calc-stat-box strong {
       display: block;
       margin-top: 2px;
@@ -949,9 +1124,7 @@
     }
 
     @media (max-width: 640px) {
-      .calc-breakdown-grid {
-        grid-template-columns: 1fr;
-      }
+      .calc-breakdown-grid, .sj-meta-box { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -963,26 +1136,23 @@
     <div class="auth-ambient-orb orb-navy" aria-hidden="true"></div>
 
     <div class="auth-split-shell">
-      <!-- Panel Brand & Operasional (Kiri Full) -->
       <aside class="auth-showcase-panel" aria-label="Informasi Sistem Vikensa Trans">
         <div class="auth-showcase-top">
           <div class="auth-pill-tag">
             <span class="auth-pill-dot"></span>
-            <span>Admin Portal • Vikensa Trans</span>
+            <span>Admin Portal &bull; Vikensa Trans</span>
           </div>
           <h1 class="auth-showcase-heading">
             Kendali Penuh <span>Invoice, Kwitansi &amp; Armada</span>
           </h1>
           <p class="auth-showcase-copy">
-            Kelola tagihan pelanggan, bukti pembayaran resmi, jadwal booking unit, hingga log perawatan armada dalam satu ruang kerja terpadu.
+            Kelola tagihan pelanggan, bukti pembayaran resmi, surat jalan per orderan, jadwal booking unit, hingga log perawatan armada dalam satu ruang kerja terpadu.
           </p>
         </div>
 
         <div class="auth-showcase-features">
           <div class="auth-feature-row">
-            <div class="auth-feature-icon">
-              <i data-lucide="file-check-2"></i>
-            </div>
+            <div class="auth-feature-icon"><i data-lucide="file-check-2"></i></div>
             <div class="auth-feature-text">
               <strong>Dokumen PDF &amp; WhatsApp Instan</strong>
               <small>Pratinjau langsung dengan terbilang &amp; status otomatis</small>
@@ -990,19 +1160,15 @@
           </div>
 
           <div class="auth-feature-row">
-            <div class="auth-feature-icon">
-              <i data-lucide="calendar-range"></i>
-            </div>
+            <div class="auth-feature-icon"><i data-lucide="clipboard-list"></i></div>
             <div class="auth-feature-text">
-              <strong>Kalender Booking &amp; Ketersediaan Unit</strong>
-              <small>Pantau jadwal keberangkatan &amp; cegah bentrok armada</small>
+              <strong>Surat Jalan 1 Per Orderan</strong>
+              <small>Mencakup seluruh rentang tanggal &amp; armada dalam satu surat</small>
             </div>
           </div>
 
           <div class="auth-feature-row">
-            <div class="auth-feature-icon">
-              <i data-lucide="shield-check"></i>
-            </div>
+            <div class="auth-feature-icon"><i data-lucide="shield-check"></i></div>
             <div class="auth-feature-text">
               <strong>Profil Penandatangan Otomatis</strong>
               <small>Menyesuaikan identitas admin &amp; rekening saat login</small>
@@ -1016,11 +1182,10 @@
         </div>
       </aside>
 
-      <!-- Area Form Login (Kanan Full) -->
       <div class="auth-form-pane">
         <div class="panel-card auth-card">
           <div class="auth-brand-header">
-            <img src="assets/logo.PNG" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none';" />
+            <img src="assets/logo.PNG" alt="Vikensa Trans" class="auth-logo" onerror="this.style.display='none'" />
             <h2 class="auth-title">VIKENSA TRANS</h2>
             <p class="auth-subtitle">Masuk ke Sistem Administrasi Invoice, Kwitansi &amp; Armada</p>
           </div>
@@ -1062,7 +1227,7 @@
               </div>
             </div>
 
-            <p id="login-error-msg" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
+            <p id="login-error-msg" role="alert" aria-live="assertive" style="color:#DC2626; font-size:0.82rem; margin:0; display:none;"></p>
 
             <button type="submit" id="btn-login-submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
               <i data-lucide="log-in"></i>
@@ -1154,6 +1319,13 @@
         <span class="nav-section-label" style="margin-top: 10px;">OPERASIONAL UNIT</span>
         <ul class="nav-list">
           <li>
+            <button type="button" class="nav-item" data-route="surat-jalan">
+              <i data-lucide="clipboard-list"></i>
+              <span>Surat Jalan</span>
+              <span id="sidebar-sj-count" class="nav-count">0</span>
+            </button>
+          </li>
+          <li>
             <button type="button" class="nav-item" data-route="tariffs">
               <i data-lucide="tags"></i>
               <span>Daftar Tarif</span>
@@ -1183,6 +1355,12 @@
         <span class="nav-section-label" style="margin-top: 10px;">SISTEM</span>
         <ul class="nav-list">
           <li>
+            <button type="button" class="nav-item" data-route="profile">
+              <i data-lucide="user"></i>
+              <span>Profil Saya</span>
+            </button>
+          </li>
+          <li>
             <button type="button" class="nav-item" data-route="settings">
               <i data-lucide="settings"></i>
               <span>Pengaturan</span>
@@ -1208,7 +1386,6 @@
 
     <!-- ==================== MAIN WORKSPACE ==================== -->
     <div class="main-wrapper">
-      <!-- Top Header Bar -->
       <header class="topbar">
         <div class="topbar-left">
           <button id="open-sidebar-btn" class="icon-btn mobile-only" aria-label="Buka Menu">
@@ -1226,17 +1403,44 @@
             <span id="current-date-display">Memuat tanggal...</span>
           </div>
           <div class="topbar-divider"></div>
-          <div class="user-profile">
-            <div class="user-info">
-              <span id="header-admin-name" class="user-name">Admin Operasional</span>
-              <span class="user-role">Vikensa Trans Management</span>
+
+          <div class="profile-menu-wrap" id="profile-menu-wrap">
+            <button type="button" class="profile-chip" id="profile-menu-trigger" aria-expanded="false" aria-haspopup="menu">
+              <div class="profile-chip-text">
+                <span id="header-admin-name" class="profile-chip-name">Admin Operasional</span>
+                <span class="profile-chip-role">Vikensa Trans Management</span>
+              </div>
+              <div class="profile-avatar-wrap">
+                <div class="profile-avatar-inner user-avatar" id="header-avatar-initials" aria-hidden="true">VT</div>
+                <span class="profile-status-dot"></span>
+              </div>
+              <i data-lucide="chevron-down" class="profile-chevron"></i>
+            </button>
+
+            <div class="profile-dropdown" id="profile-dropdown" role="menu">
+              <div class="profile-dropdown-header">
+                <strong id="dropdown-admin-name">Admin Operasional</strong>
+                <span id="dropdown-admin-email">admin@vikensatrans.com</span>
+              </div>
+              <div class="profile-dropdown-divider"></div>
+              <button type="button" class="profile-dropdown-item" data-route-trigger="profile" role="menuitem">
+                <i data-lucide="user"></i>
+                <span>Profil Saya</span>
+              </button>
+              <button type="button" class="profile-dropdown-item" data-route-trigger="settings" role="menuitem">
+                <i data-lucide="settings"></i>
+                <span>Pengaturan</span>
+              </button>
+              <div class="profile-dropdown-divider"></div>
+              <button type="button" class="profile-dropdown-item danger" id="btn-dropdown-logout" role="menuitem">
+                <i data-lucide="log-out"></i>
+                <span>Keluar</span>
+              </button>
             </div>
-            <div class="user-avatar" aria-hidden="true">VT</div>
           </div>
         </div>
       </header>
 
-      <!-- Main Dynamic Content -->
       <main class="content-area">
 
         <!-- ==================== VIEW 1: DASHBOARD ==================== -->
@@ -1244,16 +1448,16 @@
           <div class="dashboard-action-bar">
             <div class="welcome-strip">
               <span class="gold-dot"></span>
-              <span>Panel Administrasi Invoice Tagihan &amp; Kwitansi Pembayaran Vikensa Trans</span>
+              <span>Panel Administrasi Invoice Tagihan, Kwitansi Pembayaran &amp; Surat Jalan Vikensa Trans</span>
             </div>
             <div class="action-bar-buttons">
               <button type="button" id="btn-dash-export-csv" class="btn-secondary">
                 <i data-lucide="file-spreadsheet"></i>
                 <span>Ekspor CSV Kwitansi</span>
               </button>
-              <button type="button" class="btn-secondary" data-route-trigger="rate-calculator">
-                <i data-lucide="calculator"></i>
-                <span>Hitung Tarif Jarak</span>
+              <button type="button" class="btn-secondary" data-route-trigger="surat-jalan">
+                <i data-lucide="clipboard-list"></i>
+                <span>Surat Jalan Orderan</span>
               </button>
               <button type="button" class="btn-gold-outline" data-route-trigger="create-invoice">
                 <i data-lucide="file-text"></i>
@@ -1266,14 +1470,11 @@
             </div>
           </div>
 
-          <!-- 4 Summary KPI Cards -->
           <div class="kpi-grid">
             <article class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-label">Total Kwitansi</span>
-                <div class="kpi-icon navy">
-                  <i data-lucide="file-check-2"></i>
-                </div>
+                <div class="kpi-icon navy"><i data-lucide="file-check-2"></i></div>
               </div>
               <div class="kpi-body">
                 <strong id="stat-total-receipts" class="kpi-value">0</strong>
@@ -1285,9 +1486,7 @@
             <article class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-label">Total Invoice</span>
-                <div class="kpi-icon navy">
-                  <i data-lucide="file-spreadsheet"></i>
-                </div>
+                <div class="kpi-icon navy"><i data-lucide="file-spreadsheet"></i></div>
               </div>
               <div class="kpi-body">
                 <strong id="stat-total-invoices" class="kpi-value">0</strong>
@@ -1299,9 +1498,7 @@
             <article class="kpi-card highlight-gold">
               <div class="kpi-header">
                 <span class="kpi-label">Pendapatan Masuk</span>
-                <div class="kpi-icon gold">
-                  <i data-lucide="wallet"></i>
-                </div>
+                <div class="kpi-icon gold"><i data-lucide="wallet"></i></div>
               </div>
               <div class="kpi-body">
                 <strong id="stat-total-revenue" class="kpi-value">Rp 0</strong>
@@ -1312,9 +1509,7 @@
             <article class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-label">Biaya Servis Armada</span>
-                <div class="kpi-icon navy">
-                  <i data-lucide="wrench"></i>
-                </div>
+                <div class="kpi-icon navy"><i data-lucide="wrench"></i></div>
               </div>
               <div class="kpi-body">
                 <strong id="stat-total-maint-cost" class="kpi-value">Rp 0</strong>
@@ -1323,7 +1518,6 @@
             </article>
           </div>
 
-          <!-- Kalender Jadwal Booking -->
           <div class="dashboard-booking-card">
             <div class="booking-card-header">
               <div>
@@ -1344,12 +1538,10 @@
             <div class="js-schedule-calendar calendar-dates-grid"></div>
           </div>
 
-          <!-- Hidden placeholders for compatibility -->
           <span id="stat-latest-tx-code" style="display:none;">-</span>
           <span id="stat-latest-tx-status" style="display:none;">-</span>
           <span id="stat-latest-tx-meta" style="display:none;">-</span>
 
-          <!-- Recent Receipts Table -->
           <div class="panel-card">
             <div class="panel-header">
               <div>
@@ -1374,18 +1566,15 @@
                     <th>Status</th>
                   </tr>
                 </thead>
-                <tbody id="recent-transactions-tbody">
-                  <!-- Populated via JS -->
-                </tbody>
+                <tbody id="recent-transactions-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== VIEW 2: BUAT INVOICE (FAKTUR TAGIHAN) ==================== -->
+        <!-- ==================== VIEW 2: BUAT INVOICE ==================== -->
         <section id="view-create-invoice" class="view-section">
           <div class="creator-layout">
-            <!-- Form Input Invoice -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -1394,7 +1583,6 @@
                 </div>
               </div>
 
-              <!-- Banner Mode Edit Invoice -->
               <div id="inv-edit-banner" class="edit-mode-banner" style="display: none;">
                 <div class="edit-mode-info">
                   <i data-lucide="pencil-line"></i>
@@ -1528,7 +1716,6 @@
               </form>
             </div>
 
-            <!-- Live Invoice Document Preview -->
             <div class="preview-column">
               <div class="preview-toolbar">
                 <span class="preview-label-badge">
@@ -1547,12 +1734,12 @@
                       alt="Vikensa Trans"
                       class="receipt-logo"
                       crossorigin="anonymous"
-                      onerror="this.style.display='none';"
+                      onerror="this.style.display='none'"
                     />
                     <div>
                       <h2 class="receipt-company">VIKENSA TRANS</h2>
                       <p class="receipt-tagline">Your Journey, Our Priority</p>
-                      <p id="inv-prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental • Cianjur, Jawa Barat</p>
+                      <p id="inv-prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental &bull; Cianjur, Jawa Barat</p>
                     </div>
                   </div>
                   <div class="receipt-title-box">
@@ -1587,7 +1774,7 @@
                         <td>
                           <strong id="inv-prev-unit">Toyota Hiace Commuter 14 Seat (V001)</strong>
                           <div class="invoice-item-sub">
-                            <span>Rute: <strong id="inv-prev-route">-</strong></span> •
+                            <span>Rute: <strong id="inv-prev-route">-</strong></span> &bull;
                             <span>Jadwal: <strong id="inv-prev-duration">-</strong></span>
                           </div>
                           <div id="inv-prev-notes" class="invoice-item-note"></div>
@@ -1690,9 +1877,7 @@
                     <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="invoice-table-tbody">
-                  <!-- Populated via JS -->
-                </tbody>
+                <tbody id="invoice-table-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -1701,7 +1886,6 @@
         <!-- ==================== VIEW 4: BUAT KWITANSI ==================== -->
         <section id="view-create-receipt" class="view-section">
           <div class="creator-layout">
-            <!-- Form Input Card -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -1710,7 +1894,6 @@
                 </div>
               </div>
 
-              <!-- Banner Mode Edit -->
               <div id="edit-mode-banner" class="edit-mode-banner" style="display: none;">
                 <div class="edit-mode-info">
                   <i data-lucide="pencil-line"></i>
@@ -1835,7 +2018,6 @@
               </form>
             </div>
 
-            <!-- Live Receipt Document Preview -->
             <div class="preview-column">
               <div class="preview-toolbar">
                 <span class="preview-label-badge">
@@ -1854,12 +2036,12 @@
                       alt="Vikensa Trans"
                       class="receipt-logo"
                       crossorigin="anonymous"
-                      onerror="this.style.display='none';"
+                      onerror="this.style.display='none'"
                     />
                     <div>
                       <h2 class="receipt-company">VIKENSA TRANS</h2>
                       <p class="receipt-tagline">Your Journey, Our Priority</p>
-                      <p id="prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental • Cianjur, Jawa Barat</p>
+                      <p id="prev-company-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental &bull; Cianjur, Jawa Barat</p>
                     </div>
                   </div>
                   <div class="receipt-title-box">
@@ -1991,18 +2173,307 @@
                     <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="history-table-tbody">
-                  <!-- Populated via JS -->
-                </tbody>
+                <tbody id="history-table-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== VIEW 6: DAFTAR TARIF ARMADA ==================== -->
+        <!-- ==================== VIEW 6: SURAT JALAN (1 PER ORDERAN) ==================== -->
+        <section id="view-surat-jalan" class="view-section" aria-labelledby="page-title">
+          <div class="creator-layout">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 id="sj-form-title" class="panel-title">Formulir Surat Jalan (1 Per Orderan)</h2>
+                  <p class="panel-subtitle">Satu surat jalan mewakili satu orderan penuh (seluruh rentang tanggal &amp; armada, bukan dipecah per hari)</p>
+                </div>
+              </div>
+
+              <div id="sj-edit-banner" class="edit-mode-banner" style="display: none;">
+                <div class="edit-mode-info">
+                  <i data-lucide="pencil-line"></i>
+                  <span>Mode Edit Surat Jalan: <strong id="sj-edit-code">-</strong></span>
+                </div>
+                <button type="button" id="btn-sj-cancel-edit" class="btn-link-cancel">Batal Edit</button>
+              </div>
+
+              <form id="surat-jalan-form" class="receipt-form">
+                <input type="hidden" id="sj-edit-id" value="" />
+
+                <div class="form-section-title">1. Identitas Orderan &amp; Surat Jalan</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-number">Nomor Surat Jalan *</label>
+                    <input type="text" id="sj-number" class="form-control mono-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-order-id">ID / Kode Orderan (1 Order = 1 Surat) *</label>
+                    <input type="text" id="sj-order-id" class="form-control mono-input" placeholder="Contoh: ORD-2026-001" required />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-issue-date">Tanggal Terbit Surat *</label>
+                    <input type="date" id="sj-issue-date" class="form-control date-picker-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-status">Status Surat Jalan</label>
+                    <select id="sj-status" class="form-control">
+                      <option value="dispatched">Berjalan / Aktif</option>
+                      <option value="draft">Draft</option>
+                      <option value="completed">Selesai</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-section-title">2. Data Penyewa &amp; Penugasan Driver</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-client-name">Nama Penyewa / Instansi *</label>
+                    <input type="text" id="sj-client-name" class="form-control" placeholder="Contoh: PT Maju Jaya / Bpk. Ahmad" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-client-phone">No. WhatsApp Penyewa</label>
+                    <input type="tel" id="sj-client-phone" class="form-control" placeholder="Contoh: 0812-3456-7890" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-driver-name">Nama Driver Utama *</label>
+                    <input type="text" id="sj-driver-name" class="form-control" placeholder="Contoh: Kang Dedi" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-driver-phone">No. HP Driver</label>
+                    <input type="tel" id="sj-driver-phone" class="form-control" placeholder="Contoh: 0852-xxxx-xxxx" />
+                  </div>
+                </div>
+
+                <div class="form-section-title">3. Periode Orderan Penuh &amp; Rute</div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-start-date">Tanggal Mulai Orderan *</label>
+                    <input type="date" id="sj-start-date" class="form-control date-picker-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-end-date">Tanggal Selesai Orderan *</label>
+                    <input type="date" id="sj-end-date" class="form-control date-picker-input" required />
+                  </div>
+                </div>
+
+                <div class="auto-schedule-pill">
+                  <i data-lucide="calendar-range"></i>
+                  <span>Durasi 1 Orderan: <strong id="sj-duration-badge">1 Hari (1 Surat Jalan)</strong></span>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sj-pickup">Titik Penjemputan *</label>
+                    <input type="text" id="sj-pickup" class="form-control" placeholder="Contoh: Cianjur Kota" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-destination">Tujuan / Rute Orderan *</label>
+                    <input type="text" id="sj-destination" class="form-control" placeholder="Contoh: Bandung — Lembang" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Armada yang Ditugaskan pada Orderan Ini (Bisa lebih dari 1) *</label>
+                  <div id="sj-unit-list" class="multi-unit-box" role="group" aria-label="Unit Armada Surat Jalan">
+                    <label class="multi-unit-item">
+                      <input type="checkbox" name="sj_units" value="Toyota Hiace Commuter 14 Seat (V001)" checked />
+                      <span>Toyota Hiace Commuter 14 Seat (V001)</span>
+                    </label>
+                    <label class="multi-unit-item">
+                      <input type="checkbox" name="sj_units" value="Toyota Hiace Commuter 14 Seat (V002)" />
+                      <span>Toyota Hiace Commuter 14 Seat (V002)</span>
+                    </label>
+                    <label class="multi-unit-item">
+                      <input type="checkbox" name="sj_units" value="Wuling Confero 7 Seat" />
+                      <span>Wuling Confero 7 Seat</span>
+                    </label>
+                    <label class="multi-unit-item">
+                      <input type="checkbox" name="sj_units" value="Suzuki Ertiga 7 Seat" />
+                      <span>Suzuki Ertiga 7 Seat</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="sj-notes">Catatan Operasional / BBM / Tol / Check-in</label>
+                  <input type="text" id="sj-notes" class="form-control" placeholder="Contoh: Berlaku selama periode orderan, BBM & tol sesuai kesepakatan" />
+                </div>
+
+                <div class="form-actions wrap-actions">
+                  <button type="submit" id="btn-sj-submit" class="btn-primary btn-lg">
+                    <i data-lucide="save"></i>
+                    <span id="btn-sj-submit-label">Simpan Surat Jalan Orderan</span>
+                  </button>
+                  <button type="button" id="btn-sj-download-pdf" class="btn-gold-outline btn-lg">
+                    <i data-lucide="file-down"></i>
+                    <span>Unduh PDF</span>
+                  </button>
+                  <button type="button" id="btn-sj-print" class="btn-secondary btn-lg">
+                    <i data-lucide="printer"></i>
+                    <span>Cetak</span>
+                  </button>
+                  <button type="button" id="btn-sj-copy-wa" class="btn-whatsapp btn-lg">
+                    <i data-lucide="copy"></i>
+                    <span>Salin Teks WA</span>
+                  </button>
+                  <button type="button" id="btn-sj-reset" class="btn-secondary btn-lg">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="preview-column">
+              <div class="preview-toolbar">
+                <span class="preview-label-badge">
+                  <span class="gold-dot"></span>
+                  PRATINJAU SURAT JALAN (1 ORDERAN)
+                </span>
+                <span class="sj-order-badge">PER ORDERAN</span>
+              </div>
+
+              <div id="live-sj-paper" class="receipt-paper">
+                <div class="receipt-top-bar"></div>
+                <div class="receipt-header">
+                  <div class="receipt-brand">
+                    <img
+                      src="assets/logo.PNG"
+                      alt="Vikensa Trans"
+                      class="receipt-logo"
+                      crossorigin="anonymous"
+                      onerror="this.style.display='none'"
+                    />
+                    <div>
+                      <h2 class="receipt-company">VIKENSA TRANS</h2>
+                      <p class="receipt-tagline">Your Journey, Our Priority</p>
+                      <p id="sj-prev-contact" class="receipt-address">Premium Transportation &amp; Hiace Rental &bull; Cianjur, Jawa Barat</p>
+                    </div>
+                  </div>
+                  <div class="receipt-title-box">
+                    <span class="receipt-doc-type">SURAT JALAN</span>
+                    <span id="sj-prev-no" class="receipt-doc-no">VKS/SJ/2026/12/001</span>
+                    <span id="sj-prev-order-id" class="receipt-doc-date">Order: ORD-2026-001</span>
+                    <span id="sj-prev-issue-date" class="receipt-doc-date">Terbit: -</span>
+                  </div>
+                </div>
+
+                <div class="receipt-divider"></div>
+
+                <div class="sj-meta-box">
+                  <div class="sj-meta-item">
+                    <span>Penyewa / Instansi</span>
+                    <strong id="sj-prev-client">-</strong>
+                  </div>
+                  <div class="sj-meta-item">
+                    <span>Driver Bertugas</span>
+                    <strong id="sj-prev-driver">-</strong>
+                  </div>
+                  <div class="sj-meta-item">
+                    <span>Periode Orderan (1 Surat)</span>
+                    <strong id="sj-prev-period">-</strong>
+                  </div>
+                  <div class="sj-meta-item">
+                    <span>Rute Perjalanan</span>
+                    <strong id="sj-prev-route">-</strong>
+                  </div>
+                </div>
+
+                <div class="receipt-body">
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Armada Orderan</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-field-val">
+                      <div id="sj-prev-units" class="sj-units-list"></div>
+                    </div>
+                  </div>
+
+                  <div class="receipt-row">
+                    <span class="receipt-field-label">Catatan Tugas</span>
+                    <span class="receipt-field-sep">:</span>
+                    <div class="receipt-field-val">
+                      <span id="sj-prev-notes">Berlaku selama periode orderan berlangsung.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="receipt-summary-grid">
+                  <div class="receipt-payment-box">
+                    <div class="invoice-bank-box" style="margin-top:0;">
+                      <strong>Ketentuan Operasional:</strong>
+                      <span>Surat jalan ini diterbitkan 1 dokumen untuk 1 orderan penuh. Harap simpan hingga perjalanan selesai.</span>
+                    </div>
+                  </div>
+
+                  <div class="receipt-sign-area">
+                    <div id="sj-prev-status" class="receipt-stamp">BERJALAN</div>
+                    <p id="sj-prev-city-date" class="sign-date">Cianjur, -</p>
+                    <p class="sign-role">Disetujui Oleh,</p>
+                    <div class="sign-space"></div>
+                    <p id="sj-prev-signer" class="sign-name">Admin Operasional</p>
+                    <p class="sign-company">Vikensa Trans Management</p>
+                  </div>
+                </div>
+
+                <div class="receipt-footer-bar">
+                  <span>Dokumen Surat Jalan Resmi — Vikensa Trans</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card" style="margin-top: 24px;">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Arsip Surat Jalan Per Orderan</h2>
+                <p class="panel-subtitle">Daftar surat jalan yang sudah diterbitkan (satu baris = satu orderan)</p>
+              </div>
+            </div>
+
+            <div class="filter-toolbar">
+              <div class="search-input-wrap">
+                <i data-lucide="search"></i>
+                <input type="text" id="sj-search-input" class="form-control" placeholder="Cari no. surat jalan, kode orderan, penyewa, driver, atau rute..." />
+              </div>
+              <div class="filter-select-wrap">
+                <select id="sj-status-filter" class="form-control">
+                  <option value="all">Semua Status</option>
+                  <option value="dispatched">Berjalan / Aktif</option>
+                  <option value="draft">Draft</option>
+                  <option value="completed">Selesai</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No. Surat Jalan</th>
+                    <th>ID Orderan</th>
+                    <th>Penyewa &amp; Driver</th>
+                    <th>Periode Orderan</th>
+                    <th>Armada &amp; Rute</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="sj-table-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 7: DAFTAR TARIF ARMADA ==================== -->
         <section id="view-tariffs" class="view-section" aria-labelledby="page-title">
           <div class="creator-layout">
-            <!-- Formulir Tambah / Edit Tarif -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -2033,59 +2504,28 @@
                 <div class="form-grid-2">
                   <div class="form-group">
                     <label for="tariff-package">Nama Paket *</label>
-                    <input
-                      type="text"
-                      id="tariff-package"
-                      class="form-control"
-                      placeholder="Contoh: Paket All-In Dalam Kota / Drop Off"
-                      required
-                    />
+                    <input type="text" id="tariff-package" class="form-control" placeholder="Contoh: Paket All-In Dalam Kota / Drop Off" required />
                   </div>
                   <div class="form-group">
                     <label for="tariff-duration">Durasi / Ketentuan Waktu *</label>
-                    <input
-                      type="text"
-                      id="tariff-duration"
-                      class="form-control"
-                      placeholder="Contoh: 1 Hari (24 Jam) / Fullday"
-                      required
-                    />
+                    <input type="text" id="tariff-duration" class="form-control" placeholder="Contoh: 1 Hari (24 Jam) / Fullday" required />
                   </div>
                 </div>
 
                 <div class="form-grid-2">
                   <div class="form-group">
                     <label for="tariff-route">Rute / Area Layanan *</label>
-                    <input
-                      type="text"
-                      id="tariff-route"
-                      class="form-control"
-                      placeholder="Contoh: Cianjur — Bandung / Bandara Soetta"
-                      required
-                    />
+                    <input type="text" id="tariff-route" class="form-control" placeholder="Contoh: Cianjur — Bandung / Bandara Soetta" required />
                   </div>
                   <div class="form-group">
                     <label for="tariff-price">Harga Tarif (Rp) *</label>
-                    <input
-                      type="number"
-                      id="tariff-price"
-                      class="form-control mono-input"
-                      min="0"
-                      step="1000"
-                      placeholder="1500000"
-                      required
-                    />
+                    <input type="number" id="tariff-price" class="form-control mono-input" min="0" step="1000" placeholder="1500000" required />
                   </div>
                 </div>
 
                 <div class="form-group">
                   <label for="tariff-notes">Catatan Paket (Opsional)</label>
-                  <input
-                    type="text"
-                    id="tariff-notes"
-                    class="form-control"
-                    placeholder="Contoh: Termasuk unit + driver + BBM, belum termasuk tol & parkir"
-                  />
+                  <input type="text" id="tariff-notes" class="form-control" placeholder="Contoh: Termasuk unit + driver + BBM, belum termasuk tol & parkir" />
                 </div>
 
                 <div class="form-actions wrap-actions">
@@ -2101,7 +2541,6 @@
               </form>
             </div>
 
-            <!-- Tabel Daftar Tarif -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -2117,12 +2556,7 @@
               <div class="filter-toolbar">
                 <div class="search-input-wrap">
                   <i data-lucide="search"></i>
-                  <input
-                    type="text"
-                    id="tariff-search-input"
-                    class="form-control"
-                    placeholder="Cari nama paket, unit armada, rute, atau catatan..."
-                  />
+                  <input type="text" id="tariff-search-input" class="form-control" placeholder="Cari nama paket, unit armada, rute, atau catatan..." />
                 </div>
                 <div class="filter-select-wrap">
                   <select id="tariff-filter-unit" class="form-control">
@@ -2146,19 +2580,16 @@
                       <th class="text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody id="tariff-table-tbody">
-                    <!-- Populated via JS -->
-                  </tbody>
+                  <tbody id="tariff-table-tbody"></tbody>
                 </table>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ==================== VIEW 7: KALKULATOR TARIF JARAK & BBM ==================== -->
+        <!-- ==================== VIEW 8: KALKULATOR TARIF JARAK & BBM ==================== -->
         <section id="view-rate-calculator" class="view-section">
           <div class="creator-layout">
-            <!-- Form Input Lokasi, Unit & Parameter -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -2242,8 +2673,8 @@
                   <div class="form-group">
                     <label for="calc-trip-multiplier">Pengali Perjalanan</label>
                     <select id="calc-trip-multiplier" class="form-control">
-                      <option value="2" selected>Pulang-Pergi / PP (× 2)</option>
-                      <option value="1">Sekali Jalan / Drop Off (× 1)</option>
+                      <option value="2" selected>Pulang-Pergi / PP (&times; 2)</option>
+                      <option value="1">Sekali Jalan / Drop Off (&times; 1)</option>
                     </select>
                   </div>
                 </div>
@@ -2288,7 +2719,6 @@
               </div>
             </div>
 
-            <!-- Panel Hasil Perhitungan & Aksi Cepat -->
             <div class="preview-column" style="display:flex; flex-direction:column; gap:18px;">
               <div class="calc-formula-card">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
@@ -2321,7 +2751,7 @@
                 </div>
 
                 <div id="calc-formula-breakdown-text" class="calc-formula-note">
-                  Rumus BBM: (65 km × 2 ÷ 8 km/L) × Rp 6.800 = Rp 110.500
+                  Rumus BBM: (65 km &times; 2 &divide; 8 km/L) &times; Rp 6.800 = Rp 110.500
                 </div>
               </div>
 
@@ -2350,11 +2780,9 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 8: PERAWATAN ARMADA ==================== -->
+        <!-- ==================== VIEW 9: PERAWATAN ARMADA ==================== -->
         <section id="view-maintenance" class="view-section">
-          <div id="fleet-reminder-grid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-            <!-- Populated via JS -->
-          </div>
+          <div id="fleet-reminder-grid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));"></div>
 
           <div class="settings-grid">
             <div class="panel-card">
@@ -2493,15 +2921,13 @@
                     <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="maintenance-table-tbody">
-                  <!-- Populated via JS -->
-                </tbody>
+                <tbody id="maintenance-table-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== VIEW 9: JADWAL BOOKING ==================== -->
+        <!-- ==================== VIEW 10: JADWAL BOOKING ==================== -->
         <section id="view-schedules" class="view-section" aria-labelledby="page-title">
           <div class="dashboard-booking-card">
             <div class="booking-card-header">
@@ -2523,51 +2949,24 @@
               <div class="form-grid-2">
                 <div class="form-group">
                   <label for="bookingCustomerInput">Nama Pelanggan *</label>
-                  <input
-                    type="text"
-                    id="bookingCustomerInput"
-                    name="customer_name"
-                    class="form-control"
-                    placeholder="Contoh: Budi Santoso / PT Maju Jaya"
-                    required
-                  />
+                  <input type="text" id="bookingCustomerInput" name="customer_name" class="form-control" placeholder="Contoh: Budi Santoso / PT Maju Jaya" required />
                 </div>
 
                 <div class="form-group">
                   <label for="bookingDriverInput">Driver <span style="font-weight:400; color:#64748B;">(Opsional)</span></label>
-                  <input
-                    type="text"
-                    id="bookingDriverInput"
-                    name="driver_name"
-                    class="form-control"
-                    placeholder="Boleh dikosongkan jika belum ditentukan"
-                  />
+                  <input type="text" id="bookingDriverInput" name="driver_name" class="form-control" placeholder="Boleh dikosongkan jika belum ditentukan" />
                 </div>
               </div>
 
               <div class="form-grid-2">
                 <div class="form-group">
                   <label for="bookingPickupInput">Jemput *</label>
-                  <input
-                    type="text"
-                    id="bookingPickupInput"
-                    name="pickup"
-                    class="form-control"
-                    placeholder="Contoh: Cianjur Kota / Stasiun Bandung"
-                    required
-                  />
+                  <input type="text" id="bookingPickupInput" name="pickup" class="form-control" placeholder="Contoh: Cianjur Kota / Stasiun Bandung" required />
                 </div>
 
                 <div class="form-group">
                   <label for="bookingDestinationInput">Tujuan *</label>
-                  <input
-                    type="text"
-                    id="bookingDestinationInput"
-                    name="destination"
-                    class="form-control"
-                    placeholder="Contoh: Bandara Soekarno-Hatta / Lembang"
-                    required
-                  />
+                  <input type="text" id="bookingDestinationInput" name="destination" class="form-control" placeholder="Contoh: Bandara Soekarno-Hatta / Lembang" required />
                 </div>
               </div>
 
@@ -2596,24 +2995,12 @@
               <div class="form-grid-2">
                 <div class="form-group">
                   <label for="bookingStartDateInput">Dari Tanggal *</label>
-                  <input
-                    type="date"
-                    id="bookingStartDateInput"
-                    name="start_date"
-                    class="form-control date-picker-input"
-                    required
-                  />
+                  <input type="date" id="bookingStartDateInput" name="start_date" class="form-control date-picker-input" required />
                 </div>
 
                 <div class="form-group">
                   <label for="bookingEndDateInput">Sampai Tanggal *</label>
-                  <input
-                    type="date"
-                    id="bookingEndDateInput"
-                    name="end_date"
-                    class="form-control date-picker-input"
-                    required
-                  />
+                  <input type="date" id="bookingEndDateInput" name="end_date" class="form-control date-picker-input" required />
                 </div>
               </div>
 
@@ -2625,14 +3012,70 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 10: PENGATURAN ==================== -->
+        <!-- ==================== VIEW 11: PROFIL SAYA ==================== -->
+        <section id="view-profile" class="view-section" aria-labelledby="page-title">
+          <div class="profile-page-grid">
+            <div class="panel-card profile-hero-card">
+              <div class="profile-hero-avatar" id="profile-page-initials">VT</div>
+              <h3 id="profile-page-name" style="margin:0; color:#0B192C;">Admin Operasional</h3>
+              <p id="profile-page-email" class="profile-muted">admin@vikensatrans.com</p>
+              <span class="profile-badge-active">Admin Aktif</span>
+              <div class="profile-meta-list">
+                <div>
+                  <span>Cabang / Kontak Kop</span>
+                  <strong id="profile-page-contact">-</strong>
+                </div>
+                <div>
+                  <span>Rekening Default</span>
+                  <strong id="profile-page-bank">-</strong>
+                </div>
+                <div>
+                  <span>Login Terakhir</span>
+                  <strong id="profile-last-login">-</strong>
+                </div>
+              </div>
+              <button type="button" class="btn-secondary" data-route-trigger="settings" style="width:100%; justify-content:center; margin-top:12px;">
+                <i data-lucide="settings"></i>
+                <span>Buka Pengaturan Kop &amp; Rekening</span>
+              </button>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Keamanan Akun</h2>
+                  <p class="panel-subtitle">Perbarui password akun Supabase Anda langsung dari halaman ini</p>
+                </div>
+              </div>
+
+              <form id="profile-password-form" class="receipt-form">
+                <div class="form-group">
+                  <label for="prof-new-password">Password Baru *</label>
+                  <input type="password" id="prof-new-password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" required />
+                </div>
+                <div class="form-group">
+                  <label for="prof-confirm-password">Konfirmasi Password Baru *</label>
+                  <input type="password" id="prof-confirm-password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Ulangi password baru" required />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary">
+                    <i data-lucide="key-round"></i>
+                    <span>Simpan Password Baru</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 12: PENGATURAN ==================== -->
         <section id="view-settings" class="view-section">
           <div class="settings-grid">
             <div class="panel-card">
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">Identitas Perusahaan &amp; Format Nomor</h2>
-                  <p class="panel-subtitle">Pengaturan ini otomatis diterapkan pada setiap Invoice &amp; Kwitansi</p>
+                  <p class="panel-subtitle">Pengaturan ini otomatis diterapkan pada setiap Invoice, Kwitansi &amp; Surat Jalan</p>
                 </div>
               </div>
 
@@ -2687,7 +3130,7 @@
               </div>
               <div class="receipt-form">
                 <p class="settings-desc">
-                  Seluruh data Invoice, Kwitansi &amp; Catatan Servis disimpan secara lokal pada browser perangkat Anda. Unduh file cadangan JSON secara berkala untuk mengamankan arsip.
+                  Seluruh data Invoice, Kwitansi, Surat Jalan &amp; Catatan Servis disimpan secara lokal pada browser perangkat Anda. Unduh file cadangan JSON secara berkala untuk mengamankan arsip.
                 </p>
 
                 <div class="backup-actions-stack">
@@ -2718,7 +3161,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL PRATINJAU DOKUMEN (INVOICE / KWITANSI) ==================== -->
+  <!-- ==================== MODAL PRATINJAU DOKUMEN ==================== -->
   <div id="receipt-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -2744,9 +3187,7 @@
           </button>
         </div>
       </div>
-      <div id="modal-receipt-body" class="modal-body">
-        <!-- Konten dokumen dimasukkan ke sini -->
-      </div>
+      <div id="modal-receipt-body" class="modal-body"></div>
     </div>
   </div>
 
@@ -2804,46 +3245,18 @@
   <script>
     (function initRouteFallbackForRateCalculator() {
       const ROUTE_META = {
-        dashboard: {
-          title: 'Dashboard',
-          subtitle: 'Ringkasan operasional, tagihan invoice & kwitansi armada',
-        },
-        'create-invoice': {
-          title: 'Buat Invoice',
-          subtitle: 'Buat faktur tagihan sebelum pelanggan melakukan transfer pembayaran',
-        },
-        'invoice-history': {
-          title: 'Riwayat Invoice',
-          subtitle: 'Kelola tagihan sewa unit, kirim PDF ke WA, atau konversi menjadi Kwitansi',
-        },
-        'create-receipt': {
-          title: 'Buat Kwitansi',
-          subtitle: 'Bukti sah penerimaan uang masuk (DP maupun Pelunasan)',
-        },
-        history: {
-          title: 'Riwayat Kwitansi',
-          subtitle: 'Kelola seluruh dokumen kwitansi, edit transaksi, unduh PDF & kirim ke WhatsApp',
-        },
-        tariffs: {
-          title: 'Daftar Tarif',
-          subtitle: 'Simpan daftar harga paket & rute agar cepat diterapkan saat membuat Invoice',
-        },
-        'rate-calculator': {
-          title: 'Kalkulator Tarif',
-          subtitle: 'Hitung jarak rute & estimasi tarif sewa + BBM armada secara otomatis',
-        },
-        maintenance: {
-          title: 'Perawatan Armada',
-          subtitle: 'Log perawatan rutin, target kilometer servis & pengingat pajak/KIR',
-        },
-        schedules: {
-          title: 'Jadwal Booking',
-          subtitle: 'Input & pantau jadwal keberangkatan armada',
-        },
-        settings: {
-          title: 'Pengaturan',
-          subtitle: 'Identitas perusahaan, format nomor dokumen & cadangan data',
-        },
+        dashboard: { title: 'Dashboard', subtitle: 'Ringkasan operasional, tagihan invoice & kwitansi armada' },
+        'create-invoice': { title: 'Buat Invoice', subtitle: 'Buat faktur tagihan sebelum pelanggan melakukan transfer pembayaran' },
+        'invoice-history': { title: 'Riwayat Invoice', subtitle: 'Kelola tagihan sewa unit, kirim PDF ke WA, atau konversi menjadi Kwitansi' },
+        'create-receipt': { title: 'Buat Kwitansi', subtitle: 'Bukti sah penerimaan uang masuk (DP maupun Pelunasan)' },
+        history: { title: 'Riwayat Kwitansi', subtitle: 'Kelola seluruh dokumen kwitansi, edit transaksi, unduh PDF & kirim ke WhatsApp' },
+        'surat-jalan': { title: 'Surat Jalan', subtitle: 'Satu surat jalan per orderan penuh (bukan dipecah per hari)' },
+        tariffs: { title: 'Daftar Tarif', subtitle: 'Simpan daftar harga paket & rute agar cepat diterapkan saat membuat Invoice' },
+        'rate-calculator': { title: 'Kalkulator Tarif', subtitle: 'Hitung jarak rute & estimasi tarif sewa + BBM armada secara otomatis' },
+        maintenance: { title: 'Perawatan Armada', subtitle: 'Log perawatan rutin, target kilometer servis & pengingat pajak/KIR' },
+        schedules: { title: 'Jadwal Booking', subtitle: 'Input & pantau jadwal keberangkatan armada' },
+        profile: { title: 'Profil Saya', subtitle: 'Informasi akun admin, identitas kop & keamanan password' },
+        settings: { title: 'Pengaturan', subtitle: 'Identitas perusahaan, format nomor dokumen & cadangan data' },
       };
 
       function activateView(routeKey) {
@@ -2867,14 +3280,10 @@
           if (subEl) subEl.textContent = meta.subtitle;
         }
 
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-        sidebar?.classList.remove('open', 'is-open', 'active');
-        overlay?.classList.remove('open', 'is-open', 'active');
+        document.getElementById('sidebar')?.classList.remove('open', 'is-open', 'active');
+        document.getElementById('sidebar-overlay')?.classList.remove('open', 'is-open', 'active');
 
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
-        }
+        if (window.lucide?.createIcons) window.lucide.createIcons();
         return true;
       }
 
@@ -2894,20 +3303,520 @@
     })();
   </script>
   <script>
-    (function () {
+    (function initSuratJalanPerOrder() {
+      const STORAGE_KEY = 'vikensa_surat_jalan_v1';
+
+      const form = document.getElementById('surat-jalan-form');
+      const editIdInput = document.getElementById('sj-edit-id');
+      const editBanner = document.getElementById('sj-edit-banner');
+      const editCodeEl = document.getElementById('sj-edit-code');
+      const cancelEditBtn = document.getElementById('btn-sj-cancel-edit');
+      const resetBtn = document.getElementById('btn-sj-reset');
+
+      const noInput = document.getElementById('sj-number');
+      const orderIdInput = document.getElementById('sj-order-id');
+      const issueDateInput = document.getElementById('sj-issue-date');
+      const statusInput = document.getElementById('sj-status');
+      const clientNameInput = document.getElementById('sj-client-name');
+      const clientPhoneInput = document.getElementById('sj-client-phone');
+      const driverNameInput = document.getElementById('sj-driver-name');
+      const driverPhoneInput = document.getElementById('sj-driver-phone');
+      const startDateInput = document.getElementById('sj-start-date');
+      const endDateInput = document.getElementById('sj-end-date');
+      const pickupInput = document.getElementById('sj-pickup');
+      const destInput = document.getElementById('sj-destination');
+      const notesInput = document.getElementById('sj-notes');
+
+      const durationBadge = document.getElementById('sj-duration-badge');
+      const tbody = document.getElementById('sj-table-tbody');
+      const searchInput = document.getElementById('sj-search-input');
+      const statusFilter = document.getElementById('sj-status-filter');
+      const sidebarCount = document.getElementById('sidebar-sj-count');
+
+      const pdfBtn = document.getElementById('btn-sj-download-pdf');
+      const printBtn = document.getElementById('btn-sj-print');
+      const copyWaBtn = document.getElementById('btn-sj-copy-wa');
+
+      if (!form || !tbody) return;
+
+      const escapeHtml = (str) => {
+        const div = document.createElement('div');
+        div.textContent = String(str ?? '');
+        return div.innerHTML;
+      };
+
+      const todayIso = () => new Date().toISOString().slice(0, 10);
+
+      function formatDateId(iso) {
+        if (!iso) return '-';
+        const d = new Date(`${iso}T00:00:00`);
+        if (Number.isNaN(d.getTime())) return iso;
+        return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+      }
+
+      function calcDays(startIso, endIso) {
+        if (!startIso || !endIso) return 1;
+        const s = new Date(`${startIso}T00:00:00`);
+        const e = new Date(`${endIso}T00:00:00`);
+        if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 1;
+        const diff = Math.round((e - s) / 86400000) + 1;
+        return Math.max(1, diff);
+      }
+
+      function loadOrders() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveOrders(list) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+
+      function generateNextNumber(list) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const seq = String(list.length + 1).padStart(3, '0');
+        return `VKS/SJ/${yyyy}/${mm}/${seq}`;
+      }
+
+      function getSelectedUnits() {
+        return Array.from(document.querySelectorAll('input[name="sj_units"]:checked')).map((el) => el.value);
+      }
+
+      function setSelectedUnits(units) {
+        const set = new Set(Array.isArray(units) ? units : []);
+        document.querySelectorAll('input[name="sj_units"]').forEach((el) => {
+          el.checked = set.has(el.value);
+        });
+      }
+
+      function getSignerName() {
+        return document.getElementById('set-signer')?.value
+          || document.getElementById('header-admin-name')?.textContent
+          || 'Admin Operasional';
+      }
+
+      function getCityName() {
+        return document.getElementById('set-city')?.value || 'Cianjur';
+      }
+
+      function getContactText() {
+        return document.getElementById('set-contact')?.value || 'Premium Transportation & Hiace Rental • Cianjur, Jawa Barat';
+      }
+
+      function syncPreview() {
+        const start = startDateInput.value;
+        const end = endDateInput.value || start;
+        const days = calcDays(start, end);
+        if (durationBadge) durationBadge.textContent = `${days} Hari (1 Surat Jalan untuk 1 Orderan)`;
+
+        const units = getSelectedUnits();
+        const statusMap = {
+          draft: 'DRAFT',
+          dispatched: 'BERJALAN',
+          completed: 'SELESAI',
+        };
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('sj-prev-contact', getContactText());
+        setText('sj-prev-no', noInput.value.trim() || '-');
+        setText('sj-prev-order-id', `Order: ${orderIdInput.value.trim() || '-'}`);
+        setText('sj-prev-issue-date', `Terbit: ${formatDateId(issueDateInput.value)}`);
+        setText('sj-prev-client', clientNameInput.value.trim() || '-');
+        setText('sj-prev-driver', driverNameInput.value.trim() || '-');
+        setText('sj-prev-period', `${formatDateId(start)} s.d. ${formatDateId(end)} (${days} Hari)`);
+        setText('sj-prev-route', `${pickupInput.value.trim() || '-'} → ${destInput.value.trim() || '-'}`);
+        setText('sj-prev-notes', notesInput.value.trim() || 'Berlaku selama periode orderan berlangsung.');
+        setText('sj-prev-status', statusMap[statusInput.value] || 'BERJALAN');
+        setText('sj-prev-city-date', `${getCityName()}, ${formatDateId(issueDateInput.value)}`);
+        setText('sj-prev-signer', getSignerName());
+
+        const unitsEl = document.getElementById('sj-prev-units');
+        if (unitsEl) {
+          unitsEl.innerHTML = units.length
+            ? units.map((u) => `<span class="sj-unit-chip">${escapeHtml(u)}</span>`).join('')
+            : `<span class="sj-unit-chip">Belum dipilih</span>`;
+        }
+      }
+
+      function resetForm() {
+        const list = loadOrders();
+        const today = todayIso();
+        editIdInput.value = '';
+        editBanner.style.display = 'none';
+        noInput.value = generateNextNumber(list);
+        orderIdInput.value = `ORD-${new Date().getFullYear()}-${String(list.length + 1).padStart(3, '0')}`;
+        issueDateInput.value = today;
+        statusInput.value = 'dispatched';
+        clientNameInput.value = '';
+        clientPhoneInput.value = '';
+        driverNameInput.value = '';
+        driverPhoneInput.value = '';
+        startDateInput.value = today;
+        endDateInput.value = today;
+        pickupInput.value = '';
+        destInput.value = '';
+        notesInput.value = '';
+        setSelectedUnits(['Toyota Hiace Commuter 14 Seat (V001)']);
+        syncPreview();
+      }
+
+      function renderTable() {
+        const list = loadOrders();
+        if (sidebarCount) sidebarCount.textContent = String(list.length);
+
+        const q = String(searchInput?.value || '').trim().toLowerCase();
+        const st = statusFilter?.value || 'all';
+
+        const filtered = list.filter((item) => {
+          const matchStatus = st === 'all' || item.status === st;
+          if (!matchStatus) return false;
+          if (!q) return true;
+          const hay = [
+            item.number, item.orderId, item.clientName, item.driverName,
+            item.pickup, item.destination, (item.units || []).join(' ')
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:20px; color:#64748B;">Belum ada Surat Jalan per orderan tersimpan.</td></tr>`;
+          return;
+        }
+
+        const statusLabel = {
+          draft: '<span class="sj-status-pill draft">Draft</span>',
+          dispatched: '<span class="sj-status-pill dispatched">Berjalan</span>',
+          completed: '<span class="sj-status-pill completed">Selesai</span>',
+        };
+
+        tbody.innerHTML = filtered.map((item) => {
+          const days = calcDays(item.startDate, item.endDate);
+          return `
+            <tr>
+              <td class="mono-input"><strong>${escapeHtml(item.number)}</strong></td>
+              <td class="mono-input">${escapeHtml(item.orderId)}</td>
+              <td>
+                <strong>${escapeHtml(item.clientName)}</strong>
+                <div style="font-size:0.75rem; color:#64748B;">Driver: ${escapeHtml(item.driverName || '-')}</div>
+              </td>
+              <td>
+                ${escapeHtml(formatDateId(item.startDate))} – ${escapeHtml(formatDateId(item.endDate))}
+                <div style="font-size:0.75rem; color:#64748B;">${days} Hari (1 Surat)</div>
+              </td>
+              <td>
+                ${escapeHtml((item.units || []).join(', ') || '-')}
+                <div style="font-size:0.75rem; color:#64748B;">${escapeHtml(item.pickup)} → ${escapeHtml(item.destination)}</div>
+              </td>
+              <td>${statusLabel[item.status] || statusLabel.dispatched}</td>
+              <td class="text-right">
+                <button type="button" class="btn-secondary" data-sj-edit="${escapeHtml(item.id)}" style="padding:5px 10px; font-size:0.76rem;">Edit</button>
+                <button type="button" class="btn-secondary" data-sj-del="${escapeHtml(item.id)}" style="padding:5px 10px; font-size:0.76rem; color:#DC2626;">Hapus</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const units = getSelectedUnits();
+        if (!units.length) {
+          alert('Pilih minimal satu unit armada untuk Surat Jalan ini.');
+          return;
+        }
+
+        const list = loadOrders();
+        const existingId = editIdInput.value.trim();
+
+        // Cegah duplikat surat jalan untuk orderan yang sama saat buat baru
+        const duplicateOrder = list.find(
+          (item) => item.orderId.toLowerCase() === orderIdInput.value.trim().toLowerCase() && item.id !== existingId
+        );
+        if (duplicateOrder) {
+          const ok = confirm(`Orderan "${duplicateOrder.orderId}" sudah punya Surat Jalan (${duplicateOrder.number}). Tetap simpan sebagai surat terpisah?`);
+          if (!ok) return;
+        }
+
+        const payload = {
+          id: existingId || `sj_${Date.now()}`,
+          number: noInput.value.trim(),
+          orderId: orderIdInput.value.trim(),
+          issueDate: issueDateInput.value || todayIso(),
+          status: statusInput.value,
+          clientName: clientNameInput.value.trim(),
+          clientPhone: clientPhoneInput.value.trim(),
+          driverName: driverNameInput.value.trim(),
+          driverPhone: driverPhoneInput.value.trim(),
+          startDate: startDateInput.value,
+          endDate: endDateInput.value || startDateInput.value,
+          pickup: pickupInput.value.trim(),
+          destination: destInput.value.trim(),
+          units,
+          notes: notesInput.value.trim(),
+        };
+
+        const nextList = existingId
+          ? list.map((it) => (it.id === existingId ? payload : it))
+          : [payload, ...list];
+
+        saveOrders(nextList);
+        renderTable();
+        resetForm();
+        alert(`Surat Jalan ${payload.number} untuk Orderan ${payload.orderId} tersimpan.`);
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-sj-edit]');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-sj-edit');
+          const found = loadOrders().find((it) => it.id === id);
+          if (!found) return;
+          editIdInput.value = found.id;
+          editCodeEl.textContent = `${found.number} (${found.orderId})`;
+          editBanner.style.display = 'flex';
+          noInput.value = found.number;
+          orderIdInput.value = found.orderId;
+          issueDateInput.value = found.issueDate || todayIso();
+          statusInput.value = found.status || 'dispatched';
+          clientNameInput.value = found.clientName || '';
+          clientPhoneInput.value = found.clientPhone || '';
+          driverNameInput.value = found.driverName || '';
+          driverPhoneInput.value = found.driverPhone || '';
+          startDateInput.value = found.startDate || todayIso();
+          endDateInput.value = found.endDate || found.startDate || todayIso();
+          pickupInput.value = found.pickup || '';
+          destInput.value = found.destination || '';
+          notesInput.value = found.notes || '';
+          setSelectedUnits(found.units || []);
+          syncPreview();
+          form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-sj-del]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-sj-del');
+          if (!confirm('Hapus Surat Jalan orderan ini?')) return;
+          const next = loadOrders().filter((it) => it.id !== id);
+          saveOrders(next);
+          renderTable();
+        }
+      });
+
+      cancelEditBtn?.addEventListener('click', resetForm);
+      resetBtn?.addEventListener('click', resetForm);
+      searchInput?.addEventListener('input', renderTable);
+      statusFilter?.addEventListener('change', renderTable);
+
+      form.querySelectorAll('input, select').forEach((el) => {
+        el.addEventListener('input', syncPreview);
+        el.addEventListener('change', syncPreview);
+      });
+
+      printBtn?.addEventListener('click', () => {
+        const paper = document.getElementById('live-sj-paper');
+        const mount = document.getElementById('print-mount');
+        if (!paper || !mount) return;
+        mount.innerHTML = paper.outerHTML;
+        window.print();
+      });
+
+      pdfBtn?.addEventListener('click', () => {
+        const paper = document.getElementById('live-sj-paper');
+        if (!paper || typeof window.html2pdf !== 'function') {
+          window.print();
+          return;
+        }
+        const safeNo = (noInput.value.trim() || 'SURAT_JALAN').replace(/[^a-zA-Z0-9_-]/g, '_');
+        window.html2pdf().set({
+          margin: 8,
+          filename: `${safeNo}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        }).from(paper).save();
+      });
+
+      copyWaBtn?.addEventListener('click', async () => {
+        const units = getSelectedUnits().join(', ') || '-';
+        const text = [
+          '*SURAT JALAN (1 ORDERAN) — VIKENSA TRANS*',
+          `• No. SJ: ${noInput.value.trim() || '-'}`,
+          `• Order ID: ${orderIdInput.value.trim() || '-'}`,
+          `• Penyewa: ${clientNameInput.value.trim() || '-'}`,
+          `• Driver: ${driverNameInput.value.trim() || '-'}`,
+          `• Periode: ${formatDateId(startDateInput.value)} s.d. ${formatDateId(endDateInput.value || startDateInput.value)}`,
+          `• Rute: ${pickupInput.value.trim() || '-'} → ${destInput.value.trim() || '-'}`,
+          `• Armada: ${units}`,
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          alert('Ringkasan Surat Jalan tersalin ke clipboard.');
+        } catch (_) {
+          alert(text);
+        }
+      });
+
+      resetForm();
+      renderTable();
+    })();
+  </script>
+  <script>
+    (function initProfileDropdownAndPageFallback() {
+      const wrap = document.getElementById('profile-menu-wrap');
+      const trigger = document.getElementById('profile-menu-trigger');
+      const dropdown = document.getElementById('profile-dropdown');
+      const logoutBtn = document.getElementById('btn-dropdown-logout');
+      const pwdForm = document.getElementById('profile-password-form');
+
+      function computeInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return 'VT';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function syncProfileUi() {
+        const signer = document.getElementById('set-signer')?.value
+          || document.getElementById('header-admin-name')?.textContent
+          || 'Admin Operasional';
+        const email = window.currentUser?.email
+          || document.getElementById('login-email')?.value
+          || 'admin@vikensatrans.com';
+        const contact = document.getElementById('set-contact')?.value || '-';
+        const bank = document.getElementById('set-bank')?.value || '-';
+        const initials = computeInitials(signer);
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('header-admin-name', signer);
+        setText('header-avatar-initials', initials);
+        setText('dropdown-admin-name', signer);
+        setText('dropdown-admin-email', email);
+        setText('profile-page-initials', initials);
+        setText('profile-page-name', signer);
+        setText('profile-page-email', email);
+        setText('profile-page-contact', contact);
+        setText('profile-page-bank', bank);
+
+        const lastLogin = window.currentUser?.last_sign_in_at;
+        if (lastLogin) {
+          const formatted = new Intl.DateTimeFormat('id-ID', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }).format(new Date(lastLogin));
+          setText('profile-last-login', formatted);
+        }
+      }
+
+      if (trigger && dropdown && trigger.dataset.fallbackBound !== 'true') {
+        trigger.dataset.fallbackBound = 'true';
+
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          syncProfileUi();
+          const isOpen = dropdown.classList.toggle('open');
+          trigger.setAttribute('aria-expanded', String(isOpen));
+          if (window.lucide?.createIcons) window.lucide.createIcons();
+        });
+
+        dropdown.querySelectorAll('[data-route-trigger]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dropdown.classList.remove('open');
+            trigger.setAttribute('aria-expanded', 'false');
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          if (wrap && !wrap.contains(e.target)) {
+            dropdown.classList.remove('open');
+            trigger.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      if (logoutBtn && logoutBtn.dataset.fallbackBound !== 'true') {
+        logoutBtn.dataset.fallbackBound = 'true';
+        logoutBtn.addEventListener('click', async () => {
+          dropdown?.classList.remove('open');
+          trigger?.setAttribute('aria-expanded', 'false');
+          const mainLogout = document.getElementById('btn-logout');
+          if (mainLogout) {
+            mainLogout.click();
+            return;
+          }
+          const client = window.supabaseClient;
+          if (client?.auth?.signOut) {
+            const { error } = await client.auth.signOut();
+            if (error) {
+              alert('Gagal keluar: ' + error.message);
+              return;
+            }
+            const authScreen = document.getElementById('auth-screen');
+            if (authScreen) authScreen.style.display = 'flex';
+          }
+        });
+      }
+
+      if (pwdForm && pwdForm.dataset.fallbackBound !== 'true') {
+        pwdForm.dataset.fallbackBound = 'true';
+        pwdForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newPwd = document.getElementById('prof-new-password')?.value || '';
+          const confirmPwd = document.getElementById('prof-confirm-password')?.value || '';
+
+          if (newPwd !== confirmPwd) {
+            alert('Konfirmasi password tidak cocok.');
+            return;
+          }
+
+          const client = window.supabaseClient;
+          if (!client?.auth?.updateUser) {
+            alert('Klien Supabase belum aktif di halaman ini.');
+            return;
+          }
+
+          const { error } = await client.auth.updateUser({ password: newPwd });
+          if (error) {
+            alert('Gagal mengubah password: ' + error.message);
+            return;
+          }
+
+          pwdForm.reset();
+          alert('Password akun berhasil diperbarui.');
+        });
+      }
+
+      setTimeout(syncProfileUi, 400);
+    })();
+  </script>
+  <script>
+    (function initLoginPasswordToggle() {
       const toggleBtn = document.getElementById('toggle-login-password');
       const passwordInput = document.getElementById('login-password');
       const iconEl = document.getElementById('toggle-password-icon');
 
-      toggleBtn?.addEventListener('click', function () {
+      toggleBtn?.addEventListener('click', () => {
         if (!passwordInput) return;
         const isHidden = passwordInput.type === 'password';
         passwordInput.type = isHidden ? 'text' : 'password';
         if (iconEl) {
           iconEl.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
-          }
+          if (window.lucide?.createIcons) window.lucide.createIcons();
         }
       });
 
@@ -2939,17 +3848,13 @@
 
       let currentTargetRoute = 'dashboard';
 
-      const formatRupiah = (num) => {
-        const n = Number(num) || 0;
-        return 'Rp ' + Math.round(n).toLocaleString('id-ID');
-      };
+      const formatRupiah = (num) => 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
 
-      const escapeHtml = (str) =>
-        String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+      const escapeHtml = (str) => {
+        const div = document.createElement('div');
+        div.textContent = String(str ?? '');
+        return div.innerHTML;
+      };
 
       function readPath(obj, path) {
         return path.split('.').reduce((acc, part) => (acc && typeof acc === 'object' ? acc[part] : undefined), obj);
@@ -2982,8 +3887,7 @@
           navBtn.click();
           return;
         }
-        const triggerBtn = document.querySelector(`[data-route-trigger="${routeName}"]`);
-        if (triggerBtn) triggerBtn.click();
+        document.querySelector(`[data-route-trigger="${routeName}"]`)?.click();
       }
 
       function openKpiPopup(type) {
@@ -3008,7 +3912,6 @@
           titleEl.textContent = 'Rincian Total Kwitansi';
           actionBtn.textContent = 'Lihat Semua Kwitansi';
 
-          const totalCount = receipts.length;
           const paidItems = receipts.filter((r) => {
             const s = String(r.status || r.statusText || '').toLowerCase();
             return s.includes('paid') || s.includes('lunas');
@@ -3017,7 +3920,7 @@
 
           html += `
             <div class="kpi-summary-strip">
-              <div class="kpi-mini-stat"><span>Total Dokumen</span><strong>${totalCount} Kwitansi</strong></div>
+              <div class="kpi-mini-stat"><span>Total Dokumen</span><strong>${receipts.length} Kwitansi</strong></div>
               <div class="kpi-mini-stat"><span>Status Lunas</span><strong>${paidItems.length} Lunas</strong></div>
               <div class="kpi-mini-stat"><span>Total Uang Masuk</span><strong>${totalPaid > 0 ? formatRupiah(totalPaid) : escapeHtml(document.getElementById('stat-total-revenue')?.textContent || 'Rp 0')}</strong></div>
             </div>
@@ -3038,7 +3941,7 @@
               return `
                 <div class="kpi-detail-row">
                   <div class="kpi-detail-main">
-                    <span class="kpi-detail-title">${no} • ${client}</span>
+                    <span class="kpi-detail-title">${no} &bull; ${client}</span>
                     <span class="kpi-detail-sub">${unit}${route ? ' — ' + route : ''}</span>
                   </div>
                   <div class="kpi-detail-right">
@@ -3062,8 +3965,7 @@
           const totalInvoiceNominal = invoices.reduce((sum, i) => {
             const rental = Number(i.rental_fee ?? i.rentalFee ?? 0) || 0;
             const extra = Number(i.extra_fee ?? i.extraFee ?? 0) || 0;
-            const total = Number(i.total_amount ?? i.totalAmount ?? (rental + extra)) || 0;
-            return sum + total;
+            return sum + (Number(i.total_amount ?? i.totalAmount ?? (rental + extra)) || 0);
           }, 0);
 
           html += `
@@ -3083,14 +3985,14 @@
               const unit = escapeHtml(inv.unit || inv.unitRoute || '-');
               const due = escapeHtml(inv.due_date || inv.dueDate || inv.date || '-');
               const total = inv.total_amount != null || inv.rental_fee != null
-                ? formatRupiah((Number(inv.total_amount ?? ((Number(inv.rental_fee || 0) + Number(inv.extra_fee || 0))))) || 0)
+                ? formatRupiah(Number(inv.total_amount ?? ((Number(inv.rental_fee || 0) + Number(inv.extra_fee || 0)))) || 0)
                 : escapeHtml(inv.amountText || 'Rp 0');
               const st = escapeHtml(inv.statusText || inv.status || '-');
               return `
                 <div class="kpi-detail-row">
                   <div class="kpi-detail-main">
-                    <span class="kpi-detail-title">${no} • ${client}</span>
-                    <span class="kpi-detail-sub">${unit} • Tempo: ${due}</span>
+                    <span class="kpi-detail-title">${no} &bull; ${client}</span>
+                    <span class="kpi-detail-sub">${unit} &bull; Tempo: ${due}</span>
                   </div>
                   <div class="kpi-detail-right">
                     <div class="kpi-detail-amount">${total}</div>
@@ -3170,7 +4072,7 @@
                 <div class="kpi-detail-row">
                   <div class="kpi-detail-main">
                     <span class="kpi-detail-title">${unit}</span>
-                    <span class="kpi-detail-sub">${mType} • ${date}${nextKm ? ' • Target ' + Number(nextKm).toLocaleString('id-ID') + ' KM' : ''}</span>
+                    <span class="kpi-detail-sub">${mType} &bull; ${date}${nextKm ? ' &bull; Target ' + Number(nextKm).toLocaleString('id-ID') + ' KM' : ''}</span>
                   </div>
                   <div class="kpi-detail-right">
                     <div class="kpi-detail-amount">${cost}</div>
@@ -3246,9 +4148,7 @@
         if (parts.length >= 2) {
           const mIdx = MONTHS_ID.findIndex((m) => m.toLowerCase() === parts[0].toLowerCase());
           const yr = parseInt(parts[parts.length - 1], 10);
-          if (mIdx >= 0 && !Number.isNaN(yr)) {
-            return { month: mIdx, year: yr };
-          }
+          if (mIdx >= 0 && !Number.isNaN(yr)) return { month: mIdx, year: yr };
         }
         return { month: currentMonth, year: currentYear };
       }
@@ -3263,23 +4163,13 @@
       function triggerCalendarRender(targetMonth, targetYear) {
         monthLabelEl.textContent = `${MONTHS_ID[targetMonth]} ${targetYear}`;
 
-        const stateKeys = ['calendarDate', 'currentCalendarDate', 'activeCalDate', 'scheduleDate'];
-        for (const k of stateKeys) {
+        for (const k of ['calendarDate', 'currentCalendarDate', 'activeCalDate', 'scheduleDate']) {
           try {
-            const existing = window[k];
-            if (existing instanceof Date) {
-              existing.setFullYear(targetYear, targetMonth, 1);
-            }
+            if (window[k] instanceof Date) window[k].setFullYear(targetYear, targetMonth, 1);
           } catch (_) {}
         }
 
-        const renderFnNames = [
-          'renderScheduleCalendar',
-          'renderBookingCalendar',
-          'renderCalendar',
-          'updateCalendar'
-        ];
-        for (const fnName of renderFnNames) {
+        for (const fnName of ['renderScheduleCalendar', 'renderBookingCalendar', 'renderCalendar', 'updateCalendar']) {
           if (typeof window[fnName] === 'function') {
             window[fnName](targetMonth, targetYear);
             return;
@@ -3296,11 +4186,7 @@
         gridEl.innerHTML = MONTHS_ID.map((name, idx) => {
           const isSelected = idx === currentMonth && pickerYear === currentYear;
           return `
-            <button
-              type="button"
-              class="month-picker-item ${isSelected ? 'is-selected' : ''}"
-              data-month-index="${idx}"
-            >
+            <button type="button" class="month-picker-item ${isSelected ? 'is-selected' : ''}" data-month-index="${idx}">
               ${name.slice(0, 3)}
             </button>
           `;
@@ -3308,8 +4194,7 @@
 
         gridEl.querySelectorAll('.month-picker-item').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const selectedMonth = Number(btn.getAttribute('data-month-index'));
-            currentMonth = selectedMonth;
+            currentMonth = Number(btn.getAttribute('data-month-index'));
             currentYear = pickerYear;
             triggerCalendarRender(currentMonth, currentYear);
             closePopover();
@@ -3320,10 +4205,7 @@
       function positionPopover() {
         const rect = monthLabelEl.getBoundingClientRect();
         const popWidth = 276;
-        const left = Math.min(
-          Math.max(12, rect.left + rect.width / 2 - popWidth / 2),
-          window.innerWidth - popWidth - 12
-        );
+        const left = Math.min(Math.max(12, rect.left + rect.width / 2 - popWidth / 2), window.innerWidth - popWidth - 12);
         const top = Math.min(rect.bottom + 8, window.innerHeight - 230);
         popover.style.left = `${left}px`;
         popover.style.top = `${top}px`;
@@ -3346,52 +4228,27 @@
 
       monthLabelEl.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (popover.classList.contains('active')) {
-          closePopover();
-        } else {
-          openPopover();
-        }
+        popover.classList.contains('active') ? closePopover() : openPopover();
       });
 
       monthLabelEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openPopover();
+          popover.classList.contains('active') ? closePopover() : openPopover();
         }
       });
 
-      prevYearBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pickerYear -= 1;
-        renderMonthGrid();
-      });
-
-      nextYearBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pickerYear += 1;
-        renderMonthGrid();
-      });
-
-      prevBtn?.addEventListener('click', () => {
-        setTimeout(syncFromLabel, 0);
-        closePopover();
-      });
-
-      nextBtn?.addEventListener('click', () => {
-        setTimeout(syncFromLabel, 0);
-        closePopover();
-      });
+      prevYearBtn?.addEventListener('click', (e) => { e.stopPropagation(); pickerYear -= 1; renderMonthGrid(); });
+      nextYearBtn?.addEventListener('click', (e) => { e.stopPropagation(); pickerYear += 1; renderMonthGrid(); });
+      prevBtn?.addEventListener('click', () => { setTimeout(syncFromLabel, 0); closePopover(); });
+      nextBtn?.addEventListener('click', () => { setTimeout(syncFromLabel, 0); closePopover(); });
 
       document.addEventListener('click', (e) => {
-        if (!popover.contains(e.target) && e.target !== monthLabelEl) {
-          closePopover();
-        }
+        if (!popover.contains(e.target) && e.target !== monthLabelEl) closePopover();
       });
-
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closePopover();
       });
-
       window.addEventListener('resize', () => {
         if (popover.classList.contains('active')) positionPopover();
       });
@@ -3449,23 +4306,28 @@
       let lastEtaText = '-';
 
       const formatRp = (val) => 'Rp ' + Math.round(Number(val) || 0).toLocaleString('id-ID');
-      const escapeHtml = (str) =>
-        String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+      const escapeHtml = (str) => {
+        const div = document.createElement('div');
+        div.textContent = String(str ?? '');
+        return div.innerHTML;
+      };
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
 
       function extractDirectCoords(rawText) {
         const text = String(rawText || '').trim();
         const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
-        if (atMatch) {
-          return { lat: parseFloat(atMatch[1]), lon: parseFloat(atMatch[2]), label: `Koordinat (${atMatch[1]}, ${atMatch[2]})` };
-        }
+        if (atMatch) return { lat: parseFloat(atMatch[1]), lon: parseFloat(atMatch[2]), label: `Koordinat (${atMatch[1]}, ${atMatch[2]})` };
         const pairMatch = text.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
-        if (pairMatch) {
-          return { lat: parseFloat(pairMatch[1]), lon: parseFloat(pairMatch[2]), label: `Koordinat (${pairMatch[1]}, ${pairMatch[2]})` };
-        }
+        if (pairMatch) return { lat: parseFloat(pairMatch[1]), lon: parseFloat(pairMatch[2]), label: `Koordinat (${pairMatch[1]}, ${pairMatch[2]})` };
         return null;
       }
 
@@ -3493,12 +4355,8 @@
 
       function refreshDestinationLabels() {
         destinations.forEach((item, idx) => {
-          if (item.labelEl) {
-            item.labelEl.textContent = `Tujuan ${idx + 1}`;
-          }
-          if (item.removeBtn) {
-            item.removeBtn.style.display = destinations.length > 1 ? 'inline-flex' : 'none';
-          }
+          if (item.labelEl) item.labelEl.textContent = `Tujuan ${idx + 1}`;
+          if (item.removeBtn) item.removeBtn.style.display = destinations.length > 1 ? 'inline-flex' : 'none';
         });
       }
 
@@ -3517,13 +4375,7 @@
             </button>
           </div>
           <div style="display:flex; gap:8px;">
-            <input
-              type="text"
-              class="form-control"
-              data-dest-input
-              value="${escapeHtml(initialValue)}"
-              placeholder="Contoh: Bandung / Bandara Soekarno-Hatta / Link Maps"
-            />
+            <input type="text" class="form-control" data-dest-input value="${escapeHtml(initialValue)}" placeholder="Contoh: Bandung / Bandara Soekarno-Hatta / Link Maps" />
             <button type="button" class="btn-secondary" data-search-dest>
               <i data-lucide="search"></i>
               <span>Cari</span>
@@ -3557,9 +4409,7 @@
         item.removeBtn.addEventListener('click', () => {
           if (destinations.length <= 1) return;
           const idx = destinations.findIndex((d) => d.id === id);
-          if (idx >= 0) {
-            destinations.splice(idx, 1);
-          }
+          if (idx >= 0) destinations.splice(idx, 1);
           row.remove();
           refreshDestinationLabels();
           updateGmapsShortcut();
@@ -3579,16 +4429,14 @@
         if (direct) return [direct];
 
         const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=5&q=${encodeURIComponent(query)}`;
-        const resp = await fetch(url, {
-          headers: { 'Accept-Language': 'id' }
-        });
+        const resp = await fetchWithTimeout(url, { headers: { 'Accept-Language': 'id' } });
         if (!resp.ok) throw new Error('Gagal mencari alamat');
         const data = await resp.json();
         return (data || []).map((item) => ({
           lat: parseFloat(item.lat),
           lon: parseFloat(item.lon),
           label: item.display_name,
-          shortLabel: item.name || item.display_name.split(',')[0]
+          shortLabel: item.name || item.display_name.split(',')[0],
         }));
       }
 
@@ -3722,7 +4570,7 @@
             .join(';');
 
           const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordsChain}?overview=false`;
-          const routeResp = await fetch(routeUrl);
+          const routeResp = await fetchWithTimeout(routeUrl);
           if (!routeResp.ok) throw new Error('OSRM gagal');
           const routeData = await routeResp.json();
           const bestRoute = routeData?.routes?.[0];
@@ -3754,10 +4602,7 @@
 
       function getRouteChainText() {
         const asalShort = getShortPlaceName(originInput.value) || '-';
-        const destShorts = destinations
-          .map((d) => getShortPlaceName(d.inputEl.value))
-          .filter(Boolean);
-
+        const destShorts = destinations.map((d) => getShortPlaceName(d.inputEl.value)).filter(Boolean);
         return {
           asalShort,
           destShorts,
@@ -3799,19 +4644,14 @@
 
         const rentalBase = days * dailyRate;
         const rawGrandTotal = rentalBase + includedFuelCost + tollFee;
-        const grandTotal = roundStep > 1
-          ? Math.ceil(rawGrandTotal / roundStep) * roundStep
-          : Math.round(rawGrandTotal);
-
+        const grandTotal = roundStep > 1 ? Math.ceil(rawGrandTotal / roundStep) * roundStep : Math.round(rawGrandTotal);
         const minimalDp = Math.round(grandTotal * 0.5);
 
         resGrandTotal.textContent = formatRp(grandTotal);
         resDurationEta.textContent = `Estimasi jalan: ${lastEtaText}`;
         resTotalKm.textContent = `${totalKm.toLocaleString('id-ID')} km (${multiplier === 2 ? 'PP' : '1× Rute'})`;
         resLiters.textContent = `${liters.toLocaleString('id-ID', { maximumFractionDigits: 2 })} Liter`;
-        resFuelCost.textContent = pkg === 'all_in'
-          ? formatRp(rawFuelCost)
-          : `${formatRp(rawFuelCost)} (Ditanggung Penyewa)`;
+        resFuelCost.textContent = pkg === 'all_in' ? formatRp(rawFuelCost) : `${formatRp(rawFuelCost)} (Ditanggung Penyewa)`;
         resDp.textContent = formatRp(minimalDp);
 
         formulaNoteEl.textContent =
@@ -3819,24 +4659,22 @@
           (pkg === 'all_in' ? ' (Masuk ke paket All-In)' : ' (Tidak masuk tagihan karena paket Unit + Driver)');
 
         const chain = getRouteChainText();
-        const paketLabel = pkg === 'all_in'
-          ? 'All-In (Unit + Driver + BBM)'
-          : 'Unit + Driver (BBM ditanggung penyewa)';
+        const paketLabel = pkg === 'all_in' ? 'All-In (Unit + Driver + BBM)' : 'Unit + Driver (BBM ditanggung penyewa)';
 
         waTextarea.value = [
-          `*ESTIMASI PENAWARAN SEWA ARMADA — VIKENSA TRANS*`,
-          ``,
+          '*ESTIMASI PENAWARAN SEWA ARMADA — VIKENSA TRANS*',
+          '',
           `• *Unit:* ${unitSelect.value}`,
           `• *Rute:* ${chain.fullChain}`,
           `• *Estimasi Jarak:* ± ${totalKm.toLocaleString('id-ID')} km (${multiplier === 2 ? 'PP' : 'Sekali Jalan'})`,
           `• *Durasi Sewa:* ${days} Hari`,
           `• *Paket:* ${paketLabel}`,
           tollFee > 0 ? `• *Estimasi Tol/Parkir/Ops:* ${formatRp(tollFee)}` : null,
-          ``,
+          '',
           `*Total Estimasi Biaya:* *${formatRp(grandTotal)}*`,
           `*Minimal DP Booking (50%):* ${formatRp(minimalDp)}`,
-          ``,
-          `_Catatan: Harga dapat menyesuaikan titik jemput/antar detail & durasi pemakaian. Terima kasih._`
+          '',
+          '_Catatan: Harga dapat menyesuaikan titik jemput/antar detail & durasi pemakaian. Terima kasih._',
         ].filter((line) => line !== null).join('\n');
 
         return {
@@ -3860,10 +4698,7 @@
       });
 
       originSearchBtn?.addEventListener('click', handleSearchOrigin);
-      addDestBtn?.addEventListener('click', () => {
-        const created = createDestinationRow('');
-        created.inputEl.focus();
-      });
+      addDestBtn?.addEventListener('click', () => createDestinationRow('').inputEl.focus());
       autoDistBtn?.addEventListener('click', calculateAutomaticRoute);
 
       unitSelect?.addEventListener('change', () => {
@@ -3877,15 +4712,8 @@
       });
 
       [
-        packageSelect,
-        distKmInput,
-        multiplierSelect,
-        fuelRatioInput,
-        fuelPriceInput,
-        daysInput,
-        dailyRateInput,
-        tollFeeInput,
-        roundStepSelect,
+        packageSelect, distKmInput, multiplierSelect, fuelRatioInput,
+        fuelPriceInput, daysInput, dailyRateInput, tollFeeInput, roundStepSelect,
       ].forEach((el) => {
         el?.addEventListener('input', recalculateTariff);
         el?.addEventListener('change', recalculateTariff);
@@ -3893,7 +4721,7 @@
 
       copyWaBtn?.addEventListener('click', async () => {
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
+          if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(waTextarea.value);
           } else {
             waTextarea.focus();
@@ -3916,26 +4744,21 @@
         const invNavBtn = document.querySelector('.nav-item[data-route="create-invoice"]');
         if (invNavBtn) invNavBtn.click();
 
-        const invUnit = document.getElementById('inv-unit');
-        const invRoute = document.getElementById('inv-route');
-        const invRentalFee = document.getElementById('inv-rental-fee');
-        const invExtraFee = document.getElementById('inv-extra-fee');
-        const invNotes = document.getElementById('inv-notes');
+        setTimeout(() => {
+          const setField = (id, val) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.value = val;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          };
 
-        if (invUnit) invUnit.value = calc.unit;
-        if (invRoute) invRoute.value = calc.fullChain;
-        if (invRentalFee) {
-          invRentalFee.value = calc.rentalAndFuel;
-          invRentalFee.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        if (invExtraFee) {
-          invExtraFee.value = calc.tollFee;
-          invExtraFee.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        if (invNotes) {
-          invNotes.value = `${calc.paketLabel} • Estimasi jarak ± ${calc.totalKm} km (${calc.days} hari)`;
-          invNotes.dispatchEvent(new Event('input', { bubbles: true }));
-        }
+          setField('inv-unit', calc.unit);
+          setField('inv-route', calc.fullChain);
+          setField('inv-rental-fee', calc.rentalAndFuel);
+          setField('inv-extra-fee', calc.tollFee);
+          setField('inv-notes', `${calc.paketLabel} • Estimasi jarak ± ${calc.totalKm} km (${calc.days} hari)`);
+        }, 0);
       });
 
       document.addEventListener('click', (e) => {
